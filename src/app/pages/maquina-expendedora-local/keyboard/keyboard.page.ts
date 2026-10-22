@@ -6,7 +6,6 @@ import {
 } from "@ionic/angular";
 import axios from "axios";
 import { StorageService } from "src/app/services/storage.service";
-import { VentaService } from "src/app/services/venta.service.service";
 
 @Component({
    selector: "app-keyboard",
@@ -18,7 +17,6 @@ export class KeyboardPage implements OnInit {
       private toastController: ToastController,
       private alertController: AlertController,
       private loadingController: LoadingController,
-      private ventaService: VentaService,
       private storageService: StorageService,
    ) {}
 
@@ -61,14 +59,12 @@ export class KeyboardPage implements OnInit {
 
       try {
          const maquinaHost = await this.storageService.get("MACHINE_HOST");
-         const maquina_id = await this.storageService.get("MAQUINA_ID");
 
-         if (!maquina_id) throw "Maquina no esta disponible";
          if (!maquinaHost) throw "HOST LOCAL no esta disponible";
 
-         // Genera la primera venta
-         const res: any = await this.ventaService.createVenta({
-            maquina_id,
+         // Genera la venta pendiente en el servidor local (valida stock local);
+         // la maquina la sube a la api en segundo plano
+         const res: any = await axios.post(`${maquinaHost}/vending/`, {
             slot_num: parseInt(slotNum),
          });
 
@@ -92,7 +88,11 @@ export class KeyboardPage implements OnInit {
       } catch (error: any) {
          console.log(error);
          await this.showToast(
-            error?.message || error || "No se pudo realizar la venta",
+            error?.response?.data?.message ||
+               error?.response?.data?.error ||
+               error?.message ||
+               error ||
+               "No se pudo realizar la venta",
             "danger",
          );
       } finally {

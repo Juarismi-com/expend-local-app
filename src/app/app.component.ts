@@ -12,7 +12,7 @@ import { TokenService } from "./services/auth/token.service";
 import { Router } from "@angular/router";
 import { MenuController } from "@ionic/angular";
 import { MeService } from "./services/auth/me.service";
-import { Subscription, from, interval } from "rxjs";
+import { Subscription, from, interval, timer } from "rxjs";
 import { switchMap } from "rxjs/operators";
 import axios from "axios";
 
@@ -69,8 +69,8 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
          return;
       }
 
-      // recargar el valor de la ip
-      this.intervaloSub = interval(300000)
+      // recargar el valor de la ip: dispara de inmediato y luego cada 5 min
+      this.intervaloSub = timer(0, 300000)
          .pipe(
             switchMap(() =>
                from(
