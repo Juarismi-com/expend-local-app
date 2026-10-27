@@ -22,13 +22,16 @@ export class MaquinaExpendedoraService {
 
    async getMaquinaExpendedoraByUuuid(maquina_id: any, slot_num: any) {
       try {
+         // el parametro _ evita que el navegador/CDN devuelva una respuesta
+         // cacheada y la ip quede desactualizada
          const response = await axios.get(
             `${apiUrl}/maquinas/${maquina_id}/slot/${slot_num}`,
+            { params: { _: Date.now() } },
          );
          return response.data;
       } catch (error) {
-         console.error("Error al obtener listado:", error);
-         return []; // Devuelve un array vacío en caso de error
+         console.error("Error al obtener la maquina:", error);
+         return null;
       }
    }
 }

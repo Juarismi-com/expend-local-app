@@ -8,9 +8,10 @@ import { Storage } from "@ionic/storage-angular";
 export class StorageService {
    private _storage: Storage | null = null;
    private storageSub = new BehaviorSubject<boolean>(false);
+   private ready: Promise<void>;
 
    constructor(private storage: Storage) {
-      this.init();
+      this.ready = this.init();
    }
 
    async init() {
@@ -26,11 +27,14 @@ export class StorageService {
    // Create and expose methods that users of this service can
    // call, for example:
    public async set(key: string, value: any) {
+      // espera a que el storage este listo, sino el set se pierde en silencio
+      await this.ready;
       await this._storage?.set(key, value);
       this.storageSub.next(true);
    }
 
    public async get(key: string) {
+      await this.ready;
       return await this._storage?.get(key);
    }
 

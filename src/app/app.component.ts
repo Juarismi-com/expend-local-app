@@ -90,7 +90,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
             ),
          )
          .subscribe((data) => {
-            const maquinaIp = data?.maquinaIp[0]?.ip || null;
+            const maquinaIp = data?.maquinaIp?.[0]?.ip || null;
             if (maquinaIp != null) {
                this.storageService.set(
                   "MACHINE_HOST",
