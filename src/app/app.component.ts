@@ -12,14 +12,15 @@ import { TokenService } from "./services/auth/token.service";
 import { Router } from "@angular/router";
 import { MenuController } from "@ionic/angular";
 import { MeService } from "./services/auth/me.service";
-import { Subscription, from, interval, timer } from "rxjs";
-import { switchMap } from "rxjs/operators";
+import { Subscription, from, interval, of, timer } from "rxjs";
+import { catchError, switchMap } from "rxjs/operators";
 import axios from "axios";
 
 import { environment } from "../environments/environment";
 import { MaquinaExpendedoraService } from "./services/maquina-expendedora.service";
 
 const VERSION_CHECK_INTERVAL_MS = 60000;
+const IP_REFRESH_INTERVAL_MS = 30000;
 
 @Component({
    selector: "app-root",
@@ -69,8 +70,8 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
          return;
       }
 
-      // recargar el valor de la ip: dispara de inmediato y luego cada 5 min
-      this.intervaloSub = timer(0, 300000)
+      // recargar el valor de la ip: dispara de inmediato y luego cada 30 seg
+      this.intervaloSub = timer(0, IP_REFRESH_INTERVAL_MS)
          .pipe(
             switchMap(() =>
                from(
@@ -79,6 +80,12 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
                      maquina_id,
                      1,
                   ),
+               ).pipe(
+                  // si falla una consulta, se ignora y se reintenta en el siguiente ciclo
+                  catchError((e) => {
+                     console.error("No se pudo actualizar la ip de la maquina", e);
+                     return of(null);
+                  }),
                ),
             ),
          )
