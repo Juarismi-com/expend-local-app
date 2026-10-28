@@ -20,7 +20,7 @@ import { environment } from "../environments/environment";
 import { MaquinaExpendedoraService } from "./services/maquina-expendedora.service";
 
 const VERSION_CHECK_INTERVAL_MS = 60000;
-const IP_REFRESH_INTERVAL_MS = 30000;
+const IP_REFRESH_INTERVAL_MS = 60000;
 
 @Component({
    selector: "app-root",
