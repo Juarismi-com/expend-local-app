@@ -1,0 +1,51 @@
+ion-content {
+   --background: #1f2433;
+}
+
+.fuera-de-servicio {
+   height: 100%;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   text-align: center;
+   padding: 24px;
+   color: #fff;
+}
+
+.icono {
+   width: 120px;
+   height: 120px;
+   border-radius: 50%;
+   background: #eb445a;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   font-size: 72px;
+   font-weight: bold;
+   margin-bottom: 24px;
+}
+
+h1 {
+   font-size: 48px;
+   margin: 0 0 16px;
+}
+
+p {
+   font-size: 22px;
+   opacity: 0.85;
+   margin: 0;
+}
+
+.reintento {
+   margin-top: 40px;
+   font-size: 16px;
+   opacity: 0.6;
+   display: flex;
+   align-items: center;
+   gap: 8px;
+
+   ion-spinner {
+      color: #fff;
+   }
+}

@@ -21,6 +21,13 @@ import { MaquinaExpendedoraService } from "./services/maquina-expendedora.servic
 
 const VERSION_CHECK_INTERVAL_MS = 60000;
 const IP_REFRESH_INTERVAL_MS = 60000;
+const HEALTH_CHECK_INTERVAL_MS = 15000;
+const HEALTH_CHECK_TIMEOUT_MS = 5000;
+// fallos seguidos antes de mostrar "fuera de servicio", evita parpadeos por
+// un solo request perdido
+const HEALTH_CHECK_MAX_FALLOS = 2;
+const RUTA_CLIENTE = "/keyboard";
+const RUTA_FUERA_DE_SERVICIO = "/fuera-de-servicio";
 
 @Component({
    selector: "app-root",
@@ -31,6 +38,8 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
    public storageSub: Subscription | undefined;
    private intervaloSub: Subscription | undefined;
    private versionCheckSub: Subscription | undefined;
+   private healthCheckSub: Subscription | undefined;
+   private healthCheckFallos = 0;
    private currentVersion: string | null = null;
 
    @Input()
@@ -100,12 +109,53 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
          });
 
       this.watchAppVersion();
+      this.watchMaquinaHealth();
    }
 
    ngOnDestroy(): void {
       if (this.storageSub) this.storageSub.unsubscribe();
       if (this.intervaloSub) this.intervaloSub.unsubscribe();
       if (this.versionCheckSub) this.versionCheckSub.unsubscribe();
+      if (this.healthCheckSub) this.healthCheckSub.unsubscribe();
+   }
+
+   // Consulta el servidor local de la maquina; si no responde muestra la
+   // pantalla de "fuera de servicio" y vuelve al teclado cuando se recupera.
+   // Solo actua sobre la pantalla del cliente, no interrumpe las de configuracion.
+   watchMaquinaHealth() {
+      this.healthCheckSub = timer(0, HEALTH_CHECK_INTERVAL_MS)
+         .pipe(switchMap(() => from(this.isMaquinaDisponible())))
+         .subscribe((disponible) => {
+            this.healthCheckFallos = disponible ? 0 : this.healthCheckFallos + 1;
+            const ruta = this.router.url.split("?")[0];
+
+            if (
+               this.healthCheckFallos >= HEALTH_CHECK_MAX_FALLOS &&
+               ruta === RUTA_CLIENTE
+            ) {
+               this.router.navigate([RUTA_FUERA_DE_SERVICIO], {
+                  replaceUrl: true,
+               });
+            } else if (disponible && ruta === RUTA_FUERA_DE_SERVICIO) {
+               this.router.navigate([RUTA_CLIENTE], { replaceUrl: true });
+            }
+         });
+   }
+
+   async isMaquinaDisponible(): Promise<boolean> {
+      const maquinaHost = await this.storageService.get("MACHINE_HOST");
+      if (!maquinaHost) return false;
+      try {
+         // GET / del servidor local responde "api v1"
+         await axios.get(`${maquinaHost}/`, {
+            timeout: HEALTH_CHECK_TIMEOUT_MS,
+            params: { _: Date.now() },
+         });
+         return true;
+      } catch (e: any) {
+         // si respondio con un status de error el servidor igual esta vivo
+         return !!e?.response;
+      }
    }
 
    // Recarga la app sola cuando detecta que se publicó una nueva versión

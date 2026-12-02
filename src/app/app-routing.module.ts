@@ -83,6 +83,13 @@ const routes: Routes = [
          ),
    },
    {
+      path: "fuera-de-servicio",
+      loadChildren: () =>
+         import(
+            "./pages/maquina-expendedora-local/fuera-de-servicio/fuera-de-servicio.module"
+         ).then((m) => m.FueraDeServicioPageModule),
+   },
+   {
       path: "dispenser-list-test",
       loadChildren: () =>
          import(
