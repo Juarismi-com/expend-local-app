@@ -40,6 +40,9 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
    private versionCheckSub: Subscription | undefined;
    private healthCheckSub: Subscription | undefined;
    private healthCheckFallos = 0;
+   // true solo si fue el health check quien mando a "fuera de servicio";
+   // si se entro desde el menu no se devuelve al teclado automaticamente
+   private fueraDeServicioAutomatico = false;
    private currentVersion: string | null = null;
 
    @Input()
@@ -133,10 +136,16 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
                this.healthCheckFallos >= HEALTH_CHECK_MAX_FALLOS &&
                ruta === RUTA_CLIENTE
             ) {
+               this.fueraDeServicioAutomatico = true;
                this.router.navigate([RUTA_FUERA_DE_SERVICIO], {
                   replaceUrl: true,
                });
-            } else if (disponible && ruta === RUTA_FUERA_DE_SERVICIO) {
+            } else if (
+               disponible &&
+               ruta === RUTA_FUERA_DE_SERVICIO &&
+               this.fueraDeServicioAutomatico
+            ) {
+               this.fueraDeServicioAutomatico = false;
                this.router.navigate([RUTA_CLIENTE], { replaceUrl: true });
             }
          });
@@ -252,6 +261,10 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
          {
             title: "Dispensador Prueba",
             url: "/dispenser-list-test",
+         },
+         {
+            title: "Fuera de Servicio",
+            url: "/fuera-de-servicio",
          },
          {
             title: "Configuración APP",
