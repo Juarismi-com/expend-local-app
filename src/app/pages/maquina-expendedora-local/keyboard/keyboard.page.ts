@@ -3,9 +3,11 @@ import {
    ToastController,
    AlertController,
    LoadingController,
+   ModalController,
 } from "@ionic/angular";
 import axios from "axios";
 import { StorageService } from "src/app/services/storage.service";
+import { FacturaModalComponent } from "src/app/components/factura-modal/factura-modal.component";
 
 @Component({
    selector: "app-keyboard",
@@ -18,6 +20,7 @@ export class KeyboardPage implements OnInit {
       private alertController: AlertController,
       private loadingController: LoadingController,
       private storageService: StorageService,
+      private modalController: ModalController,
    ) {}
 
    ngOnInit() {}
@@ -47,7 +50,7 @@ export class KeyboardPage implements OnInit {
       this.displayValue += char;
    }
 
-   async createVenta(metodoPago: String, slotNum: any) {
+   async createVenta(metodoPago: String, slotNum: any, quiereFactura = false) {
       if (this.isProcesandoPago) return;
       this.isProcesandoPago = true;
 
@@ -56,6 +59,9 @@ export class KeyboardPage implements OnInit {
          backdropDismiss: false,
       });
       await loading.present();
+
+      // uuid de la venta aprobada, para pedir los datos de factura al final
+      let ventaAprobadaUuid: string | null = null;
 
       try {
          const maquinaHost = await this.storageService.get("MACHINE_HOST");
@@ -85,6 +91,7 @@ export class KeyboardPage implements OnInit {
          console.log(resPos?.data?.bancard_status);
          console.log(resPos);
          await this.showToast("Pago procesado correctamente", "success");
+         ventaAprobadaUuid = resPos?.data?.uuid || res?.data?.uuid || null;
       } catch (error: any) {
          console.log(error);
          await this.showToast(
@@ -99,6 +106,21 @@ export class KeyboardPage implements OnInit {
          await loading.dismiss();
          this.isProcesandoPago = false;
       }
+
+      if (quiereFactura && ventaAprobadaUuid) {
+         await this.abrirFacturaModal(ventaAprobadaUuid);
+      }
+   }
+
+   async abrirFacturaModal(ventaUuid: string) {
+      const modal = await this.modalController.create({
+         component: FacturaModalComponent,
+         componentProps: { ventaUuid },
+         backdropDismiss: false,
+      });
+      // no se espera el cierre: el handler del alert de pago sigue abierto
+      // hasta que createVenta termina
+      await modal.present();
    }
 
    onBackspace() {
@@ -127,6 +149,13 @@ export class KeyboardPage implements OnInit {
       const alert = await this.alertController.create({
          header: "Confirmar su metodo de pago",
          message: `¿Seleccione su forma de pago, slot seleccionado ${this.displayValue}?`,
+         inputs: [
+            {
+               type: "checkbox",
+               label: "Deseo factura",
+               value: "factura",
+            },
+         ],
          buttons: [
             {
                text: "Cancelar",
@@ -134,11 +163,21 @@ export class KeyboardPage implements OnInit {
             },
             {
                text: "QR",
-               handler: async () => await this.createVenta("QR", slotNum),
+               handler: async (values: string[]) =>
+                  await this.createVenta(
+                     "QR",
+                     slotNum,
+                     values?.includes("factura"),
+                  ),
             },
             {
                text: "Tarjeta Credito/Debito",
-               handler: async () => await this.createVenta("TARJETA", slotNum),
+               handler: async (values: string[]) =>
+                  await this.createVenta(
+                     "TARJETA",
+                     slotNum,
+                     values?.includes("factura"),
+                  ),
             },
          ],
       });

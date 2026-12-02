@@ -7,6 +7,7 @@ import { IonicModule } from '@ionic/angular';
 import { KeyboardPageRoutingModule } from './keyboard-routing.module';
 
 import { KeyboardPage } from './keyboard.page';
+import { FacturaModalComponent } from 'src/app/components/factura-modal/factura-modal.component';
 
 @NgModule({
   imports: [
@@ -15,6 +16,6 @@ import { KeyboardPage } from './keyboard.page';
     IonicModule,
     KeyboardPageRoutingModule
   ],
-  declarations: [KeyboardPage]
+  declarations: [KeyboardPage, FacturaModalComponent]
 })
 export class KeyboardPageModule {}
