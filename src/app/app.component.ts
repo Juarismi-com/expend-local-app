@@ -120,11 +120,25 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       this.versionCheckSub = interval(VERSION_CHECK_INTERVAL_MS)
          .pipe(
             switchMap(() =>
-               from(axios.get(`${environment.apiUrl}/versiones`)),
+               from(axios.get(`${environment.apiUrl}/versiones`)).pipe(
+                  // si la api no responde se ignora y se reintenta en el siguiente ciclo,
+                  // sin esto el primer error corta el interval para siempre
+                  catchError((e) => {
+                     console.error("No se pudo consultar la versión de la app", e);
+                     return of(null);
+                  }),
+               ),
             ),
          )
-         .subscribe(({ data }) => {
-            const latestVersion = data[0]?.nro_version ?? null;
+         .subscribe((res) => {
+            if (!res) return;
+            const latestVersion = res.data?.[0]?.nro_version ?? null;
+            // si la consulta inicial fallo (app abierta con la api caida), la
+            // primera respuesta valida pasa a ser la version actual
+            if (!this.currentVersion) {
+               this.currentVersion = latestVersion;
+               return;
+            }
             if (
                this.currentVersion &&
                latestVersion &&

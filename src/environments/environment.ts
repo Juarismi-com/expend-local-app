@@ -6,7 +6,7 @@ export const environment = {
    production: false,
    gmapsKey: "AIzaSyCyff2lEDtZaAQr-vtfpxe6b5gXBxSMMeQ",
    //apiUrl: "https://seashell-app-752nc.ondigitalocean.app",
-   apiUrl: "https://expend-api-node.onrender.com",
+   apiUrl: "https://api.vending.juarismi.com",
 };
 
 /*
