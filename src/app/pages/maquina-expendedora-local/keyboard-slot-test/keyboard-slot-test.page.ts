@@ -24,6 +24,15 @@ export class KeyboardSlotTestPage implements OnInit {
 
    keys: string[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
 
+   // Filas fijas: antes el template llamaba a getRows(), que devolvia arrays
+   // nuevos en cada deteccion de cambios y Angular destruia y recreaba todos
+   // los botones en cada toque (retardo y toques perdidos en la tablet)
+   readonly rows: string[][] = [
+      this.keys.slice(0, 3), // 1 2 3
+      this.keys.slice(3, 6), // 4 5 6
+      this.keys.slice(6, 9), // 7 8 9
+   ];
+
    setActiveField(field: string) {
       this.activeField = field;
    }
@@ -115,14 +124,5 @@ export class KeyboardSlotTestPage implements OnInit {
          position: "bottom",
       });
       await toast.present();
-   }
-
-   getRows() {
-      return [
-         this.keys.slice(0, 3), // 1 2 3
-         this.keys.slice(3, 6), // 4 5 6
-         this.keys.slice(6, 9), // 7 8 9
-         //this.keys.slice(9), // 0
-      ];
    }
 }

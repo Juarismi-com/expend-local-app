@@ -4,7 +4,7 @@ import {
    OnChanges,
    OnInit,
    OnDestroy,
-   HostListener,
+   NgZone,
 } from "@angular/core";
 import { Storage } from "@ionic/storage-angular";
 import { StorageService } from "./services/storage.service";
@@ -44,6 +44,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
    // si se entro desde el menu no se devuelve al teclado automaticamente
    private fueraDeServicioAutomatico = false;
    private currentVersion: string | null = null;
+   private quitarListenerFullscreen: (() => void) | null = null;
 
    @Input()
    public usuario: any = null;
@@ -59,11 +60,14 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       private menu: MenuController,
       private meService: MeService,
       private maquinaService: MaquinaExpendedoraService,
+      private zone: NgZone,
    ) {}
 
    async ngOnInit() {
       console.log("Ambiente es productivo? ", this.isProd);
       await this.storage.create();
+
+      this.listenFullscreen();
 
       // Genera el menu dependiendo del ambiente
       this.setMenuSide();
@@ -120,6 +124,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       if (this.intervaloSub) this.intervaloSub.unsubscribe();
       if (this.versionCheckSub) this.versionCheckSub.unsubscribe();
       if (this.healthCheckSub) this.healthCheckSub.unsubscribe();
+      if (this.quitarListenerFullscreen) this.quitarListenerFullscreen();
    }
 
    // Consulta el servidor local de la maquina; si no responde muestra la
@@ -225,10 +230,20 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       this.router.navigate(["/login"]);
    }
 
-   @HostListener("document:click")
-   @HostListener("document:touchstart")
-   onScreenInteraction() {
-      this.goFullscreen();
+   // Pide pantalla completa al tocar la pantalla. Se registra fuera de la zona
+   // de Angular: con @HostListener cada toque disparaba deteccion de cambios de
+   // toda la app. Solo "click" (touchstart no habilita fullscreen en Chrome/
+   // WebView, se rechazaba y reintentaba en cada toque).
+   listenFullscreen() {
+      this.zone.runOutsideAngular(() => {
+         const handler = () => this.goFullscreen();
+         document.addEventListener("click", handler, {
+            passive: true,
+            capture: true,
+         });
+         this.quitarListenerFullscreen = () =>
+            document.removeEventListener("click", handler, { capture: true });
+      });
    }
 
    goFullscreen() {

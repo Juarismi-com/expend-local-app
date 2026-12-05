@@ -8,7 +8,7 @@
    <div class="display">{{ displayValue || 'Ingrese número' }}</div>
 
    <div class="keyboard-container">
-      <div class="keyboard-row" *ngFor="let row of getRows()">
+      <div class="keyboard-row" *ngFor="let row of rows">
          <button *ngFor="let key of row" (pointerdown)="handleKey(key)">
             {{ key }}
          </button>
