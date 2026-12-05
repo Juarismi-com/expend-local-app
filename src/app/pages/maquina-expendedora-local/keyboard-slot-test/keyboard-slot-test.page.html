@@ -9,14 +9,14 @@
 
    <div class="keyboard-container">
       <div class="keyboard-row" *ngFor="let row of getRows()">
-         <button *ngFor="let key of row" (click)="handleKey(key)">
+         <button *ngFor="let key of row" (pointerdown)="handleKey(key)">
             {{ key }}
          </button>
       </div>
 
       <div class="keyboard-row">
-         <button (click)="handleKey('0')">0</button>
-         <button class="special" (click)="handleKey('Backspace')">⌫</button>
+         <button (pointerdown)="handleKey('0')">0</button>
+         <button class="special" (pointerdown)="handleKey('Backspace')">⌫</button>
          <button class="special enter-btn" (click)="handleKey('Enter')">
             ↵
          </button>

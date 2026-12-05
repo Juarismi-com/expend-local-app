@@ -89,3 +89,34 @@ ion-split-pane {
    --side-width: 200px;
    --side-max-width: 200px;
 }
+
+/* ---------- Respuesta táctil (kiosco) ----------
+   touch-action: manipulation evita la espera por doble-toque/zoom,
+   y :active da feedback inmediato al apoyar el dedo. */
+button,
+ion-button,
+ion-item,
+ion-card,
+ion-menu-toggle {
+   touch-action: manipulation;
+   -webkit-tap-highlight-color: transparent;
+}
+
+button,
+ion-button,
+ion-card.ion-activatable {
+   -webkit-user-select: none;
+   user-select: none;
+   transition: transform 60ms ease-out, filter 60ms ease-out;
+}
+
+button:active:not(:disabled),
+ion-button:active:not(.button-disabled),
+ion-card.ion-activatable:active {
+   transform: scale(0.96);
+   filter: brightness(0.9);
+}
+
+ion-item.ion-activatable:active {
+   --background: rgba(var(--ion-color-primary-rgb), 0.18);
+}
