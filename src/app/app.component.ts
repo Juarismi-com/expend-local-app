@@ -77,6 +77,11 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       });
       this.getUserData();
 
+      // El chequeo de version va antes de cualquier validacion de la maquina:
+      // tiene que funcionar aunque no haya MAQUINA_ID ni MACHINE_HOST, para
+      // poder actualizar remotamente una pantalla sin configurar.
+      this.watchAppVersion();
+
       // info de la maquina
       const maquina_id = await this.storageService.get("MAQUINA_ID");
       if (!maquina_id) {
@@ -115,7 +120,6 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
             }
          });
 
-      this.watchAppVersion();
       this.watchMaquinaHealth();
    }
 
