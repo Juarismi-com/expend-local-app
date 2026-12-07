@@ -37,6 +37,24 @@ export class KeyboardSlotTestPage implements OnInit {
       this.activeField = field;
    }
 
+   // La pantalla tactil es sensible: un solo toque a veces llega como dos
+   // pointerdown seguidos (rebote del dedo o un segundo punto de contacto) y
+   // se cargaba "55" o "555" en vez de "5". Se ignoran los contactos
+   // secundarios y se acepta un toque solo si hubo KEY_DEBOUNCE_MS sin ningun
+   // toque antes; los toques ignorados tambien reinician la espera, asi una
+   // rafaga de toques fantasma mientras el dedo esta apoyado cuenta como uno.
+   private static readonly KEY_DEBOUNCE_MS = 250;
+   private lastKeyAt = 0;
+
+   onKeyPointer(event: PointerEvent, key: string) {
+      if (event.isPrimary === false) return;
+      const now = Date.now();
+      const muyPronto = now - this.lastKeyAt < KeyboardSlotTestPage.KEY_DEBOUNCE_MS;
+      this.lastKeyAt = now;
+      if (muyPronto) return;
+      this.handleKey(key);
+   }
+
    handleKey(key: string) {
       if (key === "Backspace") {
          this.onBackspace();
