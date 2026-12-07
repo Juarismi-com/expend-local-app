@@ -43,7 +43,9 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
    // true solo si fue el health check quien mando a "fuera de servicio";
    // si se entro desde el menu no se devuelve al teclado automaticamente
    private fueraDeServicioAutomatico = false;
-   private currentVersion: string | null = null;
+   // version con la que se cargo esta pestaña; se muestra en pantalla y se
+   // reporta a la api para verificar a distancia que la maquina se actualizo
+   public currentVersion: string | null = null;
    private quitarListenerFullscreen: (() => void) | null = null;
 
    @Input()
@@ -179,7 +181,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
    // Recarga la app sola cuando detecta que se publicó una nueva versión
    async watchAppVersion() {
       try {
-         const { data } = await axios.get(`${environment.apiUrl}/versiones`);
+         const { data } = await this.consultarVersion();
          this.currentVersion = data[0]?.nro_version ?? null;
       } catch (e) {
          console.error("No se pudo obtener la versión inicial de la app", e);
@@ -188,7 +190,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       this.versionCheckSub = interval(VERSION_CHECK_INTERVAL_MS)
          .pipe(
             switchMap(() =>
-               from(axios.get(`${environment.apiUrl}/versiones`)).pipe(
+               from(this.consultarVersion()).pipe(
                   // si la api no responde se ignora y se reintenta en el siguiente ciclo,
                   // sin esto el primer error corta el interval para siempre
                   catchError((e) => {
@@ -215,6 +217,19 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
                window.location.reload();
             }
          });
+   }
+
+   // GET /versiones enviando la maquina y la version cargada: la api guarda
+   // el ultimo reporte de cada pantalla (GET /versiones/pantallas)
+   async consultarVersion() {
+      const maquinaId = await this.storageService.get("MAQUINA_ID");
+      return axios.get(`${environment.apiUrl}/versiones`, {
+         params: {
+            maquina_id: maquinaId || undefined,
+            v: this.currentVersion || undefined,
+            _: Date.now(),
+         },
+      });
    }
 
    ngOnChanges(changes: any) {

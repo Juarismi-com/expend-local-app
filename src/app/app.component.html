@@ -58,4 +58,7 @@
 
       <ion-router-outlet id="main-content"></ion-router-outlet>
    </ion-split-pane>
+
+   <!-- version cargada en esta pestaña, para verificar actualizaciones -->
+   <div class="app-version" *ngIf="currentVersion">v{{ currentVersion }}</div>
 </ion-app>
