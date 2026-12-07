@@ -183,6 +183,9 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       try {
          const { data } = await this.consultarVersion();
          this.currentVersion = data[0]?.nro_version ?? null;
+         // la consulta inicial sale sin version (todavia no se conocia);
+         // se reporta de nuevo enseguida para no esperar al siguiente ciclo
+         this.reportarVersion();
       } catch (e) {
          console.error("No se pudo obtener la versión inicial de la app", e);
       }
@@ -207,6 +210,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
             // primera respuesta valida pasa a ser la version actual
             if (!this.currentVersion) {
                this.currentVersion = latestVersion;
+               this.reportarVersion();
                return;
             }
             if (
@@ -230,6 +234,15 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
             _: Date.now(),
          },
       });
+   }
+
+   // reporte suelto con la version ya conocida; si falla no importa, el
+   // siguiente ciclo del interval vuelve a reportar
+   reportarVersion() {
+      if (!this.currentVersion) return;
+      this.consultarVersion().catch((e) =>
+         console.error("No se pudo reportar la versión de la app", e),
+      );
    }
 
    ngOnChanges(changes: any) {
