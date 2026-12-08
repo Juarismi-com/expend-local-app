@@ -3,8 +3,9 @@
 .pasos {
    display: flex;
    gap: 8px;
-   margin: 0;
-   padding: 12px 12px 0;
+   // ~50px desde el borde superior de la pantalla hasta los pasos
+   margin: 50px 0 0;
+   padding: 0 12px;
    list-style: none;
 
    li {
