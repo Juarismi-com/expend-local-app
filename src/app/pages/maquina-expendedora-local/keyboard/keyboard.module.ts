@@ -8,6 +8,7 @@ import { KeyboardPageRoutingModule } from './keyboard-routing.module';
 
 import { KeyboardPage } from './keyboard.page';
 import { FacturaModalComponent } from 'src/app/components/factura-modal/factura-modal.component';
+import { ReclamoQrModalComponent } from 'src/app/components/reclamo-qr-modal/reclamo-qr-modal.component';
 
 @NgModule({
   imports: [
@@ -16,6 +17,6 @@ import { FacturaModalComponent } from 'src/app/components/factura-modal/factura-
     IonicModule,
     KeyboardPageRoutingModule
   ],
-  declarations: [KeyboardPage, FacturaModalComponent]
+  declarations: [KeyboardPage, FacturaModalComponent, ReclamoQrModalComponent]
 })
 export class KeyboardPageModule {}

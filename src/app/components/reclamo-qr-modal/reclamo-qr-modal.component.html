@@ -1,0 +1,19 @@
+<ion-content class="ion-padding" (pointerdown)="reiniciarCierre()">
+   <div class="contenido">
+      <h1>¡Gracias por su compra!</h1>
+      <p class="demo" *ngIf="demo">PRUEBA · venta simulada</p>
+
+      <p class="titulo">¿Algún reclamo o sugerencia?</p>
+      <p class="ayuda">Escanee el código para escribirnos por WhatsApp</p>
+
+      <div class="qr">
+         <img *ngIf="qrDataUrl" [src]="qrDataUrl" alt="QR de reclamos por WhatsApp" />
+      </div>
+
+      <p class="venta">Venta: {{ ventaId }}</p>
+
+      <ion-button expand="block" class="cerrar" (click)="cerrar()">
+         Cerrar
+      </ion-button>
+   </div>
+</ion-content>

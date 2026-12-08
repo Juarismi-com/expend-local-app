@@ -9,6 +9,7 @@ import {
 import axios from "axios";
 import { StorageService } from "src/app/services/storage.service";
 import { FacturaModalComponent } from "src/app/components/factura-modal/factura-modal.component";
+import { ReclamoQrModalComponent } from "src/app/components/reclamo-qr-modal/reclamo-qr-modal.component";
 
 @Component({
    selector: "app-keyboard",
@@ -140,9 +141,35 @@ export class KeyboardPage implements OnInit {
          this.isProcesandoPago = false;
       }
 
-      if (quiereFactura && ventaAprobadaUuid) {
-         await this.abrirFacturaModal(ventaAprobadaUuid);
+      if (ventaAprobadaUuid) {
+         this.mostrarPostVenta(ventaAprobadaUuid, quiereFactura);
       }
+   }
+
+   // Despues de una venta aprobada: factura (si la pidio) y luego el QR de
+   // reclamos. No se espera a que se cierren: la venta ya termino y nada de
+   // esto la demora.
+   private async mostrarPostVenta(ventaId: string, quiereFactura: boolean) {
+      try {
+         if (quiereFactura) {
+            const factura = await this.abrirFacturaModal(ventaId);
+            factura.onDidDismiss().then(() => this.abrirReclamoQr(ventaId));
+         } else {
+            await this.abrirReclamoQr(ventaId);
+         }
+      } catch (e) {
+         console.error("No se pudo mostrar la pantalla post venta", e);
+      }
+   }
+
+   async abrirReclamoQr(ventaId: string) {
+      const modal = await this.modalController.create({
+         component: ReclamoQrModalComponent,
+         componentProps: { ventaId, demo: this.demo },
+         cssClass: "modal-factura",
+      });
+      await modal.present();
+      return modal;
    }
 
    // Modo prueba: no llama al servidor local, ni al POS, ni dispensa. Solo
@@ -158,7 +185,7 @@ export class KeyboardPage implements OnInit {
       await loading.dismiss();
       this.isProcesandoPago = false;
       await this.showToast("PRUEBA: pago simulado, no se cobro ni dispenso", "warning");
-      if (quiereFactura) await this.abrirFacturaModal("prueba");
+      this.mostrarPostVenta(`PRUEBA-${Date.now()}`, quiereFactura);
    }
 
    async abrirFacturaModal(ventaUuid: string) {
@@ -171,6 +198,7 @@ export class KeyboardPage implements OnInit {
       // no se espera el cierre: el handler del alert de pago sigue abierto
       // hasta que createVenta termina
       await modal.present();
+      return modal;
    }
 
    onBackspace() {
