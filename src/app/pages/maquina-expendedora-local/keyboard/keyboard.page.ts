@@ -47,6 +47,12 @@ export class KeyboardPage implements OnInit {
       this.keys.slice(6, 9), // 7 8 9
    ];
 
+   // paso de la guia de compra a resaltar
+   get pasoActual(): 1 | 2 | 3 {
+      if (this.isProcesandoPago) return 3;
+      return this.displayValue ? 2 : 1;
+   }
+
    setActiveField(field: string) {
       this.activeField = field;
    }
@@ -89,7 +95,7 @@ export class KeyboardPage implements OnInit {
       this.isProcesandoPago = true;
 
       const loading = await this.loadingController.create({
-         message: "Revise su POS..., este proceso puede demorar unos segundos",
+         message: "Siga las instrucciones en el POS. Puede demorar unos segundos",
          backdropDismiss: false,
       });
       await loading.present();

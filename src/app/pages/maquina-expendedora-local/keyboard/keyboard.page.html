@@ -1,11 +1,27 @@
-<ion-header [translucent]="true">
-   <ion-toolbar [color]="demo ? 'warning' : undefined">
-      <ion-title *ngIf="!demo">Teclado en Pantalla</ion-title>
-      <ion-title *ngIf="demo">MODO PRUEBA · sin cobro</ion-title>
+<!-- el titulo solo en modo prueba, para no confundirlo con la pantalla real -->
+<ion-header *ngIf="demo">
+   <ion-toolbar color="warning">
+      <ion-title>MODO PRUEBA · sin cobro</ion-title>
    </ion-toolbar>
 </ion-header>
 
 <ion-content>
+   <!-- como comprar, en 3 pasos; se resalta el paso en el que esta el cliente -->
+   <ol class="pasos">
+      <li [class.activo]="pasoActual === 1">
+         <span class="numero">1</span>
+         <span class="texto">Ingrese el número del producto</span>
+      </li>
+      <li [class.activo]="pasoActual === 2">
+         <span class="numero">2</span>
+         <span class="texto">Toque Confirmar y elija QR o tarjeta</span>
+      </li>
+      <li [class.activo]="pasoActual === 3">
+         <span class="numero">3</span>
+         <span class="texto">Pague en el POS y retire su producto</span>
+      </li>
+   </ol>
+
    <div class="display">{{ displayValue || 'Ingrese número' }}</div>
 
    <div class="keyboard-container">

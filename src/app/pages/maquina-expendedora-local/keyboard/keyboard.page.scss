@@ -1,3 +1,56 @@
+// Guia de 3 pasos arriba del teclado. Pensada para tablets de 7-9"
+// (600-800 px de ancho en vertical): una fila de 3 columnas que se achica.
+.pasos {
+   display: flex;
+   gap: 8px;
+   margin: 0;
+   padding: 12px 12px 0;
+   list-style: none;
+
+   li {
+      flex: 1 1 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 10px;
+      border-radius: 10px;
+      background: #f0f0f0;
+      color: #555;
+      transition: background 150ms ease-out, color 150ms ease-out;
+   }
+
+   li.activo {
+      background: #3880ff;
+      color: #fff;
+   }
+
+   .numero {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #fff;
+      color: #3880ff;
+      font-size: 20px;
+      font-weight: 700;
+   }
+
+   li:not(.activo) .numero {
+      background: #d6d6d6;
+      color: #555;
+   }
+
+   .texto {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.2;
+   }
+}
+
 .display {
    border: 2px solid #3880ff;
    background: #fff;
