@@ -1,7 +1,8 @@
-<!-- el titulo solo en modo prueba, para no confundirlo con la pantalla real -->
-<ion-header *ngIf="demo">
-   <ion-toolbar color="warning">
-      <ion-title>MODO PRUEBA · sin cobro</ion-title>
+<ion-header>
+   <ion-toolbar [color]="demo ? 'warning' : 'primary'">
+      <ion-title>Ingrese o seleccione el slot</ion-title>
+      <!-- en modo prueba se avisa que no se cobra -->
+      <ion-note slot="end" *ngIf="demo" class="aviso-prueba">MODO PRUEBA · sin cobro</ion-note>
    </ion-toolbar>
 </ion-header>
 
