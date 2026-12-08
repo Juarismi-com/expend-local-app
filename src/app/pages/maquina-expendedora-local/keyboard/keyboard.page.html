@@ -1,6 +1,7 @@
 <ion-header [translucent]="true">
-   <ion-toolbar>
-      <ion-title>Teclado en Pantalla</ion-title>
+   <ion-toolbar [color]="demo ? 'warning' : undefined">
+      <ion-title *ngIf="!demo">Teclado en Pantalla</ion-title>
+      <ion-title *ngIf="demo">MODO PRUEBA · sin cobro</ion-title>
    </ion-toolbar>
 </ion-header>
 

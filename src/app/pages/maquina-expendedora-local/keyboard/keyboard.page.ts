@@ -1,4 +1,5 @@
 import { Component, OnInit } from "@angular/core";
+import { ActivatedRoute } from "@angular/router";
 import {
    ToastController,
    AlertController,
@@ -21,7 +22,11 @@ export class KeyboardPage implements OnInit {
       private loadingController: LoadingController,
       private storageService: StorageService,
       private modalController: ModalController,
+      private route: ActivatedRoute,
    ) {}
+
+   // /keyboard-demo: pago simulado y factura sin enviar (ver app-routing)
+   readonly demo = this.route.snapshot.data["demo"] === true;
 
    ngOnInit() {}
 
@@ -79,6 +84,7 @@ export class KeyboardPage implements OnInit {
 
    async createVenta(metodoPago: String, slotNum: any, quiereFactura = false) {
       if (this.isProcesandoPago) return;
+      if (this.demo) return this.simularVenta(metodoPago, slotNum, quiereFactura);
       this.isProcesandoPago = true;
 
       const loading = await this.loadingController.create({
@@ -139,10 +145,26 @@ export class KeyboardPage implements OnInit {
       }
    }
 
+   // Modo prueba: no llama al servidor local, ni al POS, ni dispensa. Solo
+   // recorre las mismas pantallas que ve el cliente.
+   async simularVenta(metodoPago: String, slotNum: any, quiereFactura: boolean) {
+      this.isProcesandoPago = true;
+      const loading = await this.loadingController.create({
+         message: `PRUEBA: simulando pago ${metodoPago} del slot ${slotNum}...`,
+         backdropDismiss: false,
+      });
+      await loading.present();
+      await new Promise((r) => setTimeout(r, 1500));
+      await loading.dismiss();
+      this.isProcesandoPago = false;
+      await this.showToast("PRUEBA: pago simulado, no se cobro ni dispenso", "warning");
+      if (quiereFactura) await this.abrirFacturaModal("prueba");
+   }
+
    async abrirFacturaModal(ventaUuid: string) {
       const modal = await this.modalController.create({
          component: FacturaModalComponent,
-         componentProps: { ventaUuid },
+         componentProps: { ventaUuid, demo: this.demo },
          backdropDismiss: false,
          cssClass: "modal-factura",
       });

@@ -1,6 +1,8 @@
 <ion-header>
-   <ion-toolbar>
-      <ion-title>Datos para la factura</ion-title>
+   <ion-toolbar [color]="demo ? 'warning' : undefined">
+      <ion-title>
+         Datos para la factura<span *ngIf="demo"> · PRUEBA</span>
+      </ion-title>
    </ion-toolbar>
 </ion-header>
 

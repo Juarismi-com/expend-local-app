@@ -302,6 +302,10 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
             url: "/keyboard",
          },
          {
+            title: "Teclado Cliente Prueba (solo flujo)",
+            url: "/keyboard-demo",
+         },
+         {
             title: "Teclado Prueba",
             url: "/keyboard-slot-test",
          },

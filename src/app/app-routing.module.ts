@@ -62,6 +62,16 @@ const routes: Routes = [
          ).then((m) => m.KeyboardPageModule),
    },
    {
+      // mismo teclado del cliente pero con el pago simulado y sin enviar la
+      // factura, para probar el flujo sin comprar. No es la ruta del cliente.
+      path: "keyboard-demo",
+      data: { demo: true },
+      loadChildren: () =>
+         import(
+            "./pages/maquina-expendedora-local/keyboard/keyboard.module"
+         ).then((m) => m.KeyboardPageModule),
+   },
+   {
       path: "maquina-local",
       loadChildren: () =>
          import(

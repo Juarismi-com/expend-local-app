@@ -28,6 +28,8 @@ type CampoTexto = "ruc" | "razonSocial" | "email" | "telefono";
 })
 export class FacturaModalComponent implements OnInit, OnDestroy {
    @Input() ventaUuid!: string;
+   // modo prueba: valida el formulario pero no envia nada a la api
+   @Input() demo = false;
 
    ruc = "";
    razonSocial = "";
@@ -123,6 +125,20 @@ export class FacturaModalComponent implements OnInit, OnDestroy {
 
    async enviar() {
       if (!this.formValido || this.isEnviando) return;
+      if (this.demo) {
+         console.log("PRUEBA: datos de factura (no enviados)", {
+            ruc: this.ruc.trim(),
+            razon_social: this.razonSocial.trim(),
+            email: this.email.trim() || null,
+            telefono: this.telefono.trim() || null,
+         });
+         await this.showToast(
+            `PRUEBA: datos válidos, no se enviaron (${this.ruc.trim()} · ${this.razonSocial.trim()})`,
+            "warning",
+         );
+         await this.modalController.dismiss(null, "demo");
+         return;
+      }
       this.isEnviando = true;
       this.reiniciarInactividad();
 
