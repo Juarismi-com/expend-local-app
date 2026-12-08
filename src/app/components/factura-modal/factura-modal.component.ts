@@ -1,5 +1,6 @@
 import { Component, Input, OnDestroy, OnInit } from "@angular/core";
 import { ModalController, ToastController } from "@ionic/angular";
+import type { InputInputEventDetail } from "@ionic/core";
 import axios from "axios";
 import { environment } from "src/environments/environment";
 import { StorageService } from "src/app/services/storage.service";
@@ -7,6 +8,14 @@ import { StorageService } from "src/app/services/storage.service";
 // si el cliente se va sin completar el formulario el modal se cierra solo
 // para no bloquear la maquina al siguiente cliente
 const INACTIVIDAD_MS = 120_000;
+
+// La pantalla tactil es sensible y un toque a veces llega dos veces al teclado
+// del sistema ("Juuan" en vez de "Juan"). Si el mismo caracter se repite a
+// menos de este tiempo del cambio anterior se descarta, igual que en el
+// teclado numerico.
+const REPETICION_MS = 250;
+
+type CampoTexto = "ruc" | "razonSocial" | "email" | "telefono";
 
 /**
  * Pide los datos de facturacion despues de una compra aprobada y los envia
@@ -26,6 +35,7 @@ export class FacturaModalComponent implements OnInit, OnDestroy {
    telefono = "";
    isEnviando = false;
    private inactividadTimer?: ReturnType<typeof setTimeout>;
+   private ultimoCambio: Partial<Record<CampoTexto, number>> = {};
 
    constructor(
       private modalController: ModalController,
@@ -47,6 +57,47 @@ export class FacturaModalComponent implements OnInit, OnDestroy {
          () => this.modalController.dismiss(null, "timeout"),
          INACTIVIDAD_MS,
       );
+   }
+
+   /**
+    * Aplica el valor tipeado salvo que sea un toque fantasma: el ultimo
+    * caracter repetido justo despues del anterior. Los cambios descartados
+    * tambien reinician la espera, asi una rafaga de repeticiones cuenta
+    * como un solo toque.
+    */
+   // Se escucha ionInput directo y no ngModel: el value accessor de Ionic no
+   // emite si el valor es igual al ultimo que vio, y en una rafaga de toques
+   // ("a", "aa" descartado, "aa" de nuevo) el tercero no llegaba aca.
+   filtrarRepeticion(campo: CampoTexto, ev: Event) {
+      const { value, event } = (ev as CustomEvent<InputInputEventDetail>).detail;
+      const previo = this[campo];
+      const nuevo = value ?? "";
+      const ahora = Date.now();
+      const muyPronto = ahora - (this.ultimoCambio[campo] ?? 0) < REPETICION_MS;
+      this.ultimoCambio[campo] = ahora;
+
+      // lo agregado es solo el ultimo caracter repetido (uno o varios)
+      const ultimo = previo.slice(-1);
+      const agregado = nuevo.slice(previo.length);
+      const esRepeticion =
+         ultimo !== "" &&
+         nuevo.startsWith(previo) &&
+         agregado.length > 0 &&
+         [...agregado].every((c) => c === ultimo);
+      // Mientras el teclado del sistema compone una palabra (Gboard con
+      // sugerencias) no se puede corregir el texto: el teclado vuelve a
+      // escribir su propia version y queda peor ("090998"). En ese caso se
+      // acepta tal cual.
+      const componiendo = (event as InputEvent | undefined)?.isComposing;
+      if (muyPronto && esRepeticion && !componiendo) {
+         // el input ya muestra lo extra: se lo quita en el ion-input y en el
+         // input nativo (el ion-input recien re-renderiza en el proximo frame)
+         (ev.target as HTMLIonInputElement).value = previo;
+         const nativo = event?.target as HTMLInputElement | undefined;
+         if (nativo) nativo.value = previo;
+         return;
+      }
+      this[campo] = nuevo;
    }
 
    get rucValido() {

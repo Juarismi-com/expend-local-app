@@ -75,3 +75,21 @@ button.special {
    font-size: 18px;
    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
 }
+
+// Botones con texto: mas anchos que las teclas de digitos para que entre la
+// etiqueta y sea claro que hace cada uno
+// fila propia para Borrar y Confirmar, separada de los digitos para no
+// tocarlos por error
+.acciones-row {
+   margin-top: 16px;
+}
+
+.borrar-btn,
+.enter-btn {
+   width: auto;
+   min-width: 150px;
+   font-size: 18px;
+   font-weight: 600;
+   white-space: nowrap;
+}
+

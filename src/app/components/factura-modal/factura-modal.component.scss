@@ -20,3 +20,21 @@
    height: 56px;
    font-size: 1.1rem;
 }
+
+// campos altos y con letra grande: en la tablet costaba tocar cada uno
+ion-item {
+   --min-height: 76px;
+   margin-bottom: 4px;
+}
+
+ion-input {
+   font-size: 1.2rem;
+   --padding-top: 10px;
+   --padding-bottom: 10px;
+}
+
+.omitir {
+   margin-top: 12px;
+   height: 56px;
+   font-size: 1.1rem;
+}

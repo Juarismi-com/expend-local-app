@@ -16,9 +16,14 @@
 
       <div class="keyboard-row">
          <button (pointerdown)="onKeyPointer($event, '0')">0</button>
-         <button class="special" (pointerdown)="onKeyPointer($event, 'Backspace')">⌫</button>
+      </div>
+
+      <div class="keyboard-row acciones-row">
+         <button class="special borrar-btn" (pointerdown)="onKeyPointer($event, 'Backspace')">
+            ⌫ Borrar
+         </button>
          <button class="special enter-btn" (click)="handleKey('Enter')">
-            ↵
+            Confirmar ✓
          </button>
       </div>
    </div>

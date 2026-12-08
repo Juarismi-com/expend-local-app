@@ -144,6 +144,7 @@ export class KeyboardPage implements OnInit {
          component: FacturaModalComponent,
          componentProps: { ventaUuid },
          backdropDismiss: false,
+         cssClass: "modal-factura",
       });
       // no se espera el cierre: el handler del alert de pago sigue abierto
       // hasta que createVenta termina
@@ -174,6 +175,9 @@ export class KeyboardPage implements OnInit {
       const slotNum = this.displayValue;
 
       const alert = await this.alertController.create({
+         // botones grandes y apilados: en la pantalla tactil costaba acertar
+         // a las opciones (estilos en global.scss)
+         cssClass: "alerta-grande",
          header: "Confirmar su metodo de pago",
          message: `¿Seleccione su forma de pago, slot seleccionado ${this.displayValue}?`,
          inputs: [
@@ -187,9 +191,11 @@ export class KeyboardPage implements OnInit {
             {
                text: "Cancelar",
                role: "cancel",
+               cssClass: "btn-cancelar",
             },
             {
                text: "QR",
+               cssClass: "btn-pagar",
                handler: async (values: string[]) =>
                   await this.createVenta(
                      "QR",
@@ -199,6 +205,7 @@ export class KeyboardPage implements OnInit {
             },
             {
                text: "Tarjeta Credito/Debito",
+               cssClass: "btn-pagar",
                handler: async (values: string[]) =>
                   await this.createVenta(
                      "TARJETA",
@@ -209,9 +216,32 @@ export class KeyboardPage implements OnInit {
          ],
       });
 
+      this.ignorarToquesRepetidos(alert, ".alert-checkbox-button");
       await alert.present();
 
       this.displayValue = "";
+   }
+
+   // Un toque fantasma doble sobre "Deseo factura" lo marcaba y desmarcaba
+   // al instante, y parecia que no respondia. Se descartan (en fase de
+   // captura, antes de que llegue al alert) los clicks sobre el selector que
+   // llegan a menos de KEY_DEBOUNCE_MS del anterior.
+   private ignorarToquesRepetidos(alert: HTMLElement, selector: string) {
+      let ultimoToque = 0;
+      alert.addEventListener(
+         "click",
+         (ev) => {
+            if (!(ev.target as HTMLElement)?.closest?.(selector)) return;
+            const ahora = Date.now();
+            const muyPronto = ahora - ultimoToque < KeyboardPage.KEY_DEBOUNCE_MS;
+            ultimoToque = ahora;
+            if (muyPronto) {
+               ev.stopPropagation();
+               ev.preventDefault();
+            }
+         },
+         true,
+      );
    }
 
    async showToast(message: string, color: string) {

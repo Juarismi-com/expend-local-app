@@ -115,15 +115,20 @@ export class KeyboardSlotTestPage implements OnInit {
       const slotNum = this.displayValue;
 
       const alert = await this.alertController.create({
+         // botones grandes y apilados: en la pantalla tactil costaba acertar
+         // a las opciones (estilos en global.scss)
+         cssClass: "alerta-grande",
          header: "Confirmar su metodo de pago",
          message: `¿Seleccione su forma de pago, slot seleccionado ${this.displayValue}?`,
          buttons: [
             {
                text: "Cancelar",
                role: "cancel",
+               cssClass: "btn-cancelar",
             },
             {
                text: "Probar slot",
+               cssClass: "btn-pagar",
                handler: async () => await this.slotTest(slotNum),
             },
          ],

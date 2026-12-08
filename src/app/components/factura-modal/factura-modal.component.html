@@ -1,11 +1,6 @@
 <ion-header>
    <ion-toolbar>
       <ion-title>Datos para la factura</ion-title>
-      <ion-buttons slot="end">
-         <ion-button (click)="cancelar()" [disabled]="isEnviando">
-            Omitir
-         </ion-button>
-      </ion-buttons>
    </ion-toolbar>
 </ion-header>
 
@@ -24,7 +19,8 @@
             labelPlacement="stacked"
             inputmode="text"
             placeholder="Ej: 80012345-6 o 1234567"
-            [(ngModel)]="ruc"
+            [value]="ruc"
+            (ionInput)="filtrarRepeticion('ruc', $event)"
             [maxlength]="17"
          ></ion-input>
       </ion-item>
@@ -40,7 +36,8 @@
          <ion-input
             label="Nombre o Razón social *"
             labelPlacement="stacked"
-            [(ngModel)]="razonSocial"
+            [value]="razonSocial"
+            (ionInput)="filtrarRepeticion('razonSocial', $event)"
             [maxlength]="255"
          ></ion-input>
       </ion-item>
@@ -52,7 +49,8 @@
             type="email"
             inputmode="email"
             placeholder="Para recibir la factura"
-            [(ngModel)]="email"
+            [value]="email"
+            (ionInput)="filtrarRepeticion('email', $event)"
             [maxlength]="255"
          ></ion-input>
       </ion-item>
@@ -65,7 +63,8 @@
             label="Teléfono"
             labelPlacement="stacked"
             inputmode="tel"
-            [(ngModel)]="telefono"
+            [value]="telefono"
+            (ionInput)="filtrarRepeticion('telefono', $event)"
             [maxlength]="30"
          ></ion-input>
       </ion-item>
@@ -79,5 +78,17 @@
    >
       <ion-spinner *ngIf="isEnviando" name="crescent"></ion-spinner>
       <span *ngIf="!isEnviando">Enviar datos</span>
+   </ion-button>
+
+   <!-- antes era un boton chico en la barra superior, dificil de tocar -->
+   <ion-button
+      expand="block"
+      fill="outline"
+      color="medium"
+      class="omitir"
+      (click)="cancelar()"
+      [disabled]="isEnviando"
+   >
+      Omitir, no quiero factura
    </ion-button>
 </ion-content>
