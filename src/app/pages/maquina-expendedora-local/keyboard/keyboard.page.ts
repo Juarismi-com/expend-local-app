@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnDestroy, OnInit } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
 import {
    ToastController,
@@ -16,7 +16,7 @@ import { ReclamoQrModalComponent } from "src/app/components/reclamo-qr-modal/rec
    templateUrl: "./keyboard.page.html",
    styleUrls: ["./keyboard.page.scss"],
 })
-export class KeyboardPage implements OnInit {
+export class KeyboardPage implements OnInit, OnDestroy {
    constructor(
       private toastController: ToastController,
       private alertController: AlertController,
@@ -30,6 +30,10 @@ export class KeyboardPage implements OnInit {
    readonly demo = this.route.snapshot.data["demo"] === true;
 
    ngOnInit() {}
+
+   ngOnDestroy() {
+      clearTimeout(this.inactividadTimer);
+   }
 
    activeField: string | null = null;
    displayValue = "";
@@ -75,7 +79,50 @@ export class KeyboardPage implements OnInit {
       this.handleKey(key);
    }
 
+   // Confirmar respondia mal: usaba (click), y en la pantalla tactil el
+   // click se pierde si el dedo se mueve un poco (el navegador lo toma como
+   // scroll) o si al achicarse el boton (:active scale) se suelta fuera de
+   // el. Ahora se captura el puntero al apoyar (pointerup siempre llega al
+   // boton) y se confirma al soltar. Se usa pointerup y no pointerdown para
+   // que el click que sigue al toque caiga en este boton y no en el alert
+   // que se abre.
+   private lastConfirmAt = 0;
+   private alertaPagoAbierta = false;
+
+   onConfirmarDown(event: PointerEvent) {
+      if (event.isPrimary === false) return;
+      const boton = event.currentTarget as HTMLElement;
+      try {
+         boton.setPointerCapture(event.pointerId);
+      } catch {}
+   }
+
+   onConfirmarUp(event: PointerEvent) {
+      if (event.isPrimary === false) return;
+      const now = Date.now();
+      const muyPronto = now - this.lastConfirmAt < KeyboardPage.KEY_DEBOUNCE_MS;
+      this.lastConfirmAt = now;
+      if (muyPronto) return;
+      this.handleKey("Enter");
+   }
+
+   // Si el cliente se va sin confirmar, el numero quedaba cargado y el
+   // siguiente le sumaba digitos ("5" + "12" = "512"). Se borra tras
+   // INACTIVIDAD_MS sin tocar el teclado (salvo con el alert o el pago en curso).
+   private static readonly INACTIVIDAD_MS = 60_000;
+   private inactividadTimer?: ReturnType<typeof setTimeout>;
+
+   private reiniciarInactividad() {
+      clearTimeout(this.inactividadTimer);
+      this.inactividadTimer = setTimeout(() => {
+         if (!this.alertaPagoAbierta && !this.isProcesandoPago) {
+            this.displayValue = "";
+         }
+      }, KeyboardPage.INACTIVIDAD_MS);
+   }
+
    handleKey(key: string) {
+      this.reiniciarInactividad();
       if (key === "Backspace") {
          this.onBackspace();
       } else if (key === "Enter") {
@@ -85,7 +132,12 @@ export class KeyboardPage implements OnInit {
       }
    }
 
+   // los slots son de 1 o 2 digitos: un tercero no se acepta (antes se dejaba
+   // tipear y recien al confirmar se borraba todo)
+   static readonly MAX_DIGITOS = 2;
+
    addCharacter(char: string) {
+      if (this.displayValue.length >= KeyboardPage.MAX_DIGITOS) return;
       this.displayValue += char;
    }
 
@@ -102,6 +154,9 @@ export class KeyboardPage implements OnInit {
 
       // uuid de la venta aprobada, para pedir los datos de factura al final
       let ventaAprobadaUuid: string | null = null;
+      // desde aca el servidor pudo haber cobrado: un error ya no significa
+      // "no se cobro"
+      let cobroIniciado = false;
 
       try {
          const maquinaHost = await this.storageService.get("MACHINE_HOST");
@@ -110,22 +165,33 @@ export class KeyboardPage implements OnInit {
 
          // Genera la venta pendiente en el servidor local (valida stock local);
          // la maquina la sube a la api en segundo plano
-         const res: any = await axios.post(`${maquinaHost}/vending/`, {
-            slot_num: parseInt(slotNum),
-         });
+         const res: any = await axios.post(
+            `${maquinaHost}/vending/`,
+            { slot_num: parseInt(slotNum, 10) },
+            { timeout: KeyboardPage.TIMEOUT_CREAR_MS },
+         );
 
          // con la forma de pago si selecciono qr, solo se espera a lo que
          // retorne
          const venta_id = res?.data?.id;
-         let resPos: any;
-         if (metodoPago == "QR") {
-            resPos = await axios.patch(`${maquinaHost}/vending/${venta_id}/qr`);
-         } else {
-            resPos = await axios.patch(`${maquinaHost}/vending/${venta_id}/ux`);
-         }
+         if (!venta_id) throw "No se pudo registrar la venta, intente de nuevo";
 
-         if (resPos.data?.bancard_status >= 400) {
-            throw resPos.data?.message;
+         // sin timeout, si se cortaba la red a mitad del pago la pantalla
+         // quedaba en "Siga las instrucciones en el POS" hasta reiniciar
+         const ruta = metodoPago == "QR" ? "qr" : "ux";
+         cobroIniciado = true;
+         const resPos: any = await axios.patch(
+            `${maquinaHost}/vending/${venta_id}/${ruta}`,
+            undefined,
+            { timeout: KeyboardPage.TIMEOUT_COBRO_MS },
+         );
+
+         // El servidor responde 200 aun cuando el pago falla (con message y
+         // bancard_status). Antes se tomaba como error solo bancard_status >=
+         // 400, y un rechazo con otro codigo de Bancard (201, 204...) se
+         // mostraba como "Pago procesado". Aprobado es solo la venta en estado A.
+         if (resPos?.data?.estado !== "A") {
+            throw resPos?.data?.message || "No se pudo confirmar el pago";
          }
 
          console.log(resPos?.data?.bancard_status);
@@ -135,12 +201,9 @@ export class KeyboardPage implements OnInit {
       } catch (error: any) {
          console.log(error);
          await this.showToast(
-            error?.response?.data?.message ||
-               error?.response?.data?.error ||
-               error?.message ||
-               error ||
-               "No se pudo realizar la venta",
+            this.mensajeError(error, cobroIniciado),
             "danger",
+            KeyboardPage.TOAST_ERROR_MS,
          );
       } finally {
          await loading.dismiss();
@@ -150,6 +213,25 @@ export class KeyboardPage implements OnInit {
       if (ventaAprobadaUuid) {
          this.mostrarPostVenta(ventaAprobadaUuid, quiereFactura);
       }
+   }
+
+   // Tiempos maximos de las llamadas al servidor local. El cobro tarda como
+   // maximo ~95 s en el servidor (QR 90 s + 5 s del motor): el margen evita
+   // cortar un pago que todavia esta en curso.
+   private static readonly TIMEOUT_CREAR_MS = 15_000;
+   private static readonly TIMEOUT_COBRO_MS = 150_000;
+   private static readonly TOAST_ERROR_MS = 4000;
+
+   // Mensaje para el cliente, siempre en español: antes podian salir textos
+   // de axios como "Network Error" o "timeout of 0ms exceeded"
+   private mensajeError(error: any, cobroIniciado: boolean): string {
+      if (typeof error === "string") return error;
+      const delServidor = error?.response?.data?.message;
+      if (typeof delServidor === "string" && delServidor) return delServidor;
+      if (cobroIniciado) {
+         return "No pudimos confirmar el pago. Si se le cobró y no recibió el producto, consulte al encargado";
+      }
+      return "No se pudo iniciar la venta, intente de nuevo";
    }
 
    // Despues de una venta aprobada: factura (si la pidio) y luego el QR de
@@ -201,8 +283,7 @@ export class KeyboardPage implements OnInit {
          backdropDismiss: false,
          cssClass: "modal-factura",
       });
-      // no se espera el cierre: el handler del alert de pago sigue abierto
-      // hasta que createVenta termina
+      // no se espera el cierre: luego se encadena el QR de reclamos
       await modal.present();
       return modal;
    }
@@ -214,12 +295,19 @@ export class KeyboardPage implements OnInit {
    }
 
    async onEnter() {
+      // un toque doble abria dos alerts apilados: al elegir en uno quedaba
+      // el otro encima y la pantalla parecia bloqueada
+      if (this.alertaPagoAbierta || this.isProcesandoPago) return;
+
       if (!this.displayValue) {
          await this.showToast("Ingrese un valor primero", "warning");
          return;
       }
 
-      if (this.displayValue.length > 2) {
+      if (
+         this.displayValue.length > KeyboardPage.MAX_DIGITOS ||
+         parseInt(this.displayValue, 10) === 0
+      ) {
          await this.showToast(
             "Ingrese un valor en el rango permitido",
             "warning",
@@ -229,13 +317,29 @@ export class KeyboardPage implements OnInit {
       }
 
       const slotNum = this.displayValue;
+      this.alertaPagoAbierta = true;
 
+      try {
+         await this.abrirAlertaPago(slotNum);
+      } catch (e) {
+         // si no se pudo abrir, onDidDismiss nunca llega y Confirmar quedaba
+         // bloqueado para siempre
+         console.error("No se pudo abrir el alert de pago", e);
+         this.alertaPagoAbierta = false;
+      }
+   }
+
+   // Si el cliente se va con el alert abierto, el siguiente lo encontraba con
+   // el slot ajeno. Se cierra solo tras ALERTA_PAGO_MS sin tocarlo.
+   private static readonly ALERTA_PAGO_MS = 60_000;
+
+   private async abrirAlertaPago(slotNum: string) {
       const alert = await this.alertController.create({
          // botones grandes y apilados: en la pantalla tactil costaba acertar
          // a las opciones (estilos en global.scss)
          cssClass: "alerta-grande",
          header: "Confirmar su metodo de pago",
-         message: `¿Seleccione su forma de pago, slot seleccionado ${this.displayValue}?`,
+         message: `¿Seleccione su forma de pago, slot seleccionado ${slotNum}?`,
          inputs: [
             {
                type: "checkbox",
@@ -249,49 +353,99 @@ export class KeyboardPage implements OnInit {
                role: "cancel",
                cssClass: "btn-cancelar",
             },
+            // Los handlers no esperan a createVenta: antes el alert seguia
+            // abierto (debajo del loading) durante todo el pago en el POS,
+            // porque Ionic espera la promesa del handler antes de cerrarlo.
+            // El numero se borra recien aca: con Cancelar se conserva.
             {
                text: "QR",
                cssClass: "btn-pagar",
-               handler: async (values: string[]) =>
-                  await this.createVenta(
-                     "QR",
-                     slotNum,
-                     values?.includes("factura"),
-                  ),
+               handler: (values: string[]) => {
+                  this.displayValue = "";
+                  this.createVenta("QR", slotNum, values?.includes("factura"));
+               },
             },
             {
                text: "Tarjeta Credito/Debito",
                cssClass: "btn-pagar",
-               handler: async (values: string[]) =>
-                  await this.createVenta(
-                     "TARJETA",
-                     slotNum,
-                     values?.includes("factura"),
-                  ),
+               handler: (values: string[]) => {
+                  this.displayValue = "";
+                  this.createVenta("TARJETA", slotNum, values?.includes("factura"));
+               },
             },
          ],
       });
 
-      this.ignorarToquesRepetidos(alert, ".alert-checkbox-button");
-      await alert.present();
+      let cierreTimer: ReturnType<typeof setTimeout> | undefined;
+      const reiniciarCierre = () => {
+         clearTimeout(cierreTimer);
+         cierreTimer = setTimeout(
+            () => alert.dismiss(null, "timeout"),
+            KeyboardPage.ALERTA_PAGO_MS,
+         );
+      };
+      alert.addEventListener("pointerdown", reiniciarCierre, true);
 
-      this.displayValue = "";
+      alert.onDidDismiss().then(({ role }) => {
+         clearTimeout(cierreTimer);
+         this.alertaPagoAbierta = false;
+         // el cliente se fue: no dejar su numero al siguiente
+         if (role === "timeout") this.displayValue = "";
+         this.reiniciarInactividad();
+      });
+      this.tocarAlSoltar(alert, ".alert-button, .alert-checkbox-button");
+      await alert.present();
+      reiniciarCierre();
    }
 
-   // Un toque fantasma doble sobre "Deseo factura" lo marcaba y desmarcaba
-   // al instante, y parecia que no respondia. Se descartan (en fase de
-   // captura, antes de que llegue al alert) los clicks sobre el selector que
-   // llegan a menos de KEY_DEBOUNCE_MS del anterior.
-   private ignorarToquesRepetidos(alert: HTMLElement, selector: string) {
+   // Los botones del alert (QR, Tarjeta, Cancelar, "Deseo factura") son de
+   // Ionic y responden al click, que en la pantalla tactil se pierde si el
+   // dedo se mueve un poco. Igual que Confirmar: se captura el puntero al
+   // apoyar y se activa el boton al soltar, con btn.click() (sintetico); los
+   // clicks reales sobre esos botones se descartan para no duplicar. Ademas
+   // se ignoran toques a menos de KEY_DEBOUNCE_MS del anterior: un toque
+   // fantasma doble sobre "Deseo factura" lo marcaba y desmarcaba al instante.
+   private tocarAlSoltar(alert: HTMLElement, selector: string) {
+      let apoyado: HTMLElement | null = null;
       let ultimoToque = 0;
+
+      const botonDe = (ev: Event) =>
+         (ev.target as HTMLElement)?.closest?.(selector) as HTMLElement | null;
+
       alert.addEventListener(
-         "click",
+         "pointerdown",
          (ev) => {
-            if (!(ev.target as HTMLElement)?.closest?.(selector)) return;
+            if (ev.isPrimary === false) return;
+            apoyado = botonDe(ev);
+            if (!apoyado) return;
+            try {
+               apoyado.setPointerCapture(ev.pointerId);
+            } catch {}
+         },
+         true,
+      );
+
+      alert.addEventListener(
+         "pointerup",
+         (ev) => {
+            const boton = apoyado;
+            apoyado = null;
+            if (!boton || ev.isPrimary === false) return;
             const ahora = Date.now();
             const muyPronto = ahora - ultimoToque < KeyboardPage.KEY_DEBOUNCE_MS;
             ultimoToque = ahora;
-            if (muyPronto) {
+            if (muyPronto) return;
+            boton.click();
+         },
+         true,
+      );
+
+      alert.addEventListener("pointercancel", () => (apoyado = null), true);
+
+      alert.addEventListener(
+         "click",
+         (ev) => {
+            if (ev.isTrusted && botonDe(ev)) {
                ev.stopPropagation();
                ev.preventDefault();
             }
@@ -300,10 +454,10 @@ export class KeyboardPage implements OnInit {
       );
    }
 
-   async showToast(message: string, color: string) {
+   async showToast(message: string, color: string, duration = 2000) {
       const toast = await this.toastController.create({
          message,
-         duration: 2000,
+         duration,
          color,
          position: "bottom",
       });

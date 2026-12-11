@@ -40,7 +40,11 @@
          <button class="special borrar-btn" (pointerdown)="onKeyPointer($event, 'Backspace')">
             ⌫ Borrar
          </button>
-         <button class="special enter-btn" (click)="handleKey('Enter')">
+         <button
+            class="special enter-btn"
+            (pointerdown)="onConfirmarDown($event)"
+            (pointerup)="onConfirmarUp($event)"
+         >
             Confirmar ✓
          </button>
       </div>
