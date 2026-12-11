@@ -196,7 +196,18 @@ export class KeyboardPage implements OnInit, OnDestroy {
 
          console.log(resPos?.data?.bancard_status);
          console.log(resPos);
-         await this.showToast("Pago procesado correctamente", "success");
+         // el servidor informa si el sensor vio caer el producto; si no, el
+         // cliente pago y puede no haberlo recibido: se le indica reclamar
+         // con el QR que se muestra a continuacion (lleva el id de la venta)
+         if (resPos.data?.despacho?.entregado === false) {
+            await this.showToast(
+               "Pago recibido, pero no pudimos confirmar la entrega. Si no recibió su producto, escanee el QR de reclamos",
+               "warning",
+               8000,
+            );
+         } else {
+            await this.showToast("Pago procesado correctamente", "success");
+         }
          ventaAprobadaUuid = resPos?.data?.uuid || res?.data?.uuid || null;
       } catch (error: any) {
          console.log(error);
