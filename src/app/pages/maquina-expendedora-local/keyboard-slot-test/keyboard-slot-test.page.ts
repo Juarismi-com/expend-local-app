@@ -131,12 +131,103 @@ export class KeyboardSlotTestPage implements OnInit {
                cssClass: "btn-pagar",
                handler: async () => await this.slotTest(slotNum),
             },
+            {
+               text: "Forzar caída (atascado)",
+               cssClass: "btn-pagar",
+               handler: () => {
+                  this.pedirDatosForzar(slotNum);
+               },
+            },
          ],
       });
 
       await alert.present();
 
       this.displayValue = "";
+   }
+
+   /**
+    * Despacho forzado para destrabar un producto atascado (POST /slots/<n>/forzar del
+    * processor). Pide la clave tecnica en cada uso: FORZAR_PIN del env.py de la maquina, o
+    * por defecto los primeros 6 caracteres de su AUTH_TOKEN. No se guarda en la tablet para
+    * que un cliente con acceso al menu no pueda forzar despachos.
+    * No descuenta stock: el producto atascado ya se desconto en la venta original.
+    */
+   async pedirDatosForzar(slotNum: string) {
+      const alert = await this.alertController.create({
+         cssClass: "alerta-grande",
+         header: `Forzar caída slot ${slotNum}`,
+         message: "Gira la espiral hasta 2 segundos. Usar solo con un producto atascado.",
+         inputs: [
+            { name: "token", type: "password", placeholder: "Clave técnica (6 caracteres)" },
+            { name: "motivo", type: "text", placeholder: "Motivo (opcional)" },
+         ],
+         buttons: [
+            { text: "Cancelar", role: "cancel", cssClass: "btn-cancelar" },
+            {
+               text: "Forzar",
+               cssClass: "btn-pagar",
+               handler: (data) => {
+                  if (!data?.token) {
+                     this.showToast("Ingrese la clave técnica", "warning");
+                     return false;
+                  }
+                  this.forzarCaida(slotNum, data.token, data.motivo);
+                  return true;
+               },
+            },
+         ],
+      });
+      await alert.present();
+   }
+
+   async forzarCaida(slotNum: string, token: string, motivo?: string) {
+      const maquinaHost = await this.storageService.get("MACHINE_HOST");
+      try {
+         const { data } = await axios.post(
+            `${maquinaHost}/slots/${slotNum}/forzar`,
+            { motivo: motivo || "producto atascado (kiosko)" },
+            { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 },
+         );
+         await this.mostrarResultadoForzar(slotNum, data);
+      } catch (error: any) {
+         const status = error?.response?.status;
+         const mensajes: Record<number, string> = {
+            401: "Clave técnica incorrecta",
+            429: "Demasiadas claves incorrectas, espere 5 minutos",
+            404: "El slot no existe o no está sincronizado",
+            409: "El slot no tiene fila/columna configurada",
+         };
+         const mensaje =
+            mensajes[status] ||
+            error?.response?.data?.error ||
+            (error?.request ? "La máquina no responde" : error?.message);
+         await this.showToast(mensaje || "No se pudo forzar la caída", "danger");
+      }
+   }
+
+   private async mostrarResultadoForzar(slotNum: string, data: any) {
+      let message: string;
+      if (data?.detectado === true) {
+         message = "El sensor detectó la caída del producto.";
+      } else if (data?.detectado === false) {
+         message = "El sensor no vio caer nada. Puede volver a forzar.";
+      } else if (data?.sensor_liberado) {
+         message =
+            "El sensor estaba tapado y se liberó: lo más probable es que el producto cayó. Verifique antes de repetir.";
+      } else if (data?.sensor_bloqueado) {
+         message =
+            "El sensor sigue tapado: no se puede saber si cayó. Revise la máquina antes de repetir.";
+      } else {
+         message = "Espiral activada (sin datos del sensor).";
+      }
+      const alert = await this.alertController.create({
+         cssClass: "alerta-grande",
+         header: `Slot ${slotNum}`,
+         message,
+         buttons: [{ text: "Aceptar", cssClass: "btn-pagar" }],
+      });
+      await alert.present();
    }
 
    async showToast(message: string, color: string) {
