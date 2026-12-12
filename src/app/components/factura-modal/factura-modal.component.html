@@ -6,91 +6,71 @@
    </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding" (ionInput)="reiniciarInactividad()">
+<ion-content class="ion-padding">
    <p class="ayuda">
-      Su compra fue aprobada. Complete los datos para emitir la factura.
-   </p>
-   <p class="aviso">
+      Su compra fue aprobada. Toque un campo y escriba con el teclado de abajo.
       La factura puede presentarse en un plazo de hasta 72 hs.
    </p>
 
-   <ion-list>
-      <ion-item>
-         <ion-input
-            label="RUC o CI *"
-            labelPlacement="stacked"
-            inputmode="text"
-            placeholder="Ej: 80012345-6 o 1234567"
-            [value]="ruc"
-            (ionInput)="filtrarRepeticion('ruc', $event)"
-            [maxlength]="17"
-         ></ion-input>
-      </ion-item>
-      <ion-note
-         color="danger"
-         class="error"
-         *ngIf="ruc.trim() && !rucValido"
+   <!-- campos: no son inputs, asi no se abre el teclado del sistema -->
+   <div class="campos">
+      <div
+         *ngFor="let campo of campos"
+         class="campo"
+         [class.activo]="campo.id === activo"
+         [class.con-error]="error(campo.id)"
+         (pointerdown)="seleccionar(campo.id)"
       >
-         RUC o CI inválido
-      </ion-note>
+         <span class="etiqueta">{{ campo.etiqueta }}</span>
+         <span class="valor">
+            <span *ngIf="valores[campo.id]">{{ valores[campo.id] }}</span>
+            <span *ngIf="!valores[campo.id] && campo.id !== activo" class="placeholder">
+               {{ campo.ayuda }}
+            </span>
+            <span *ngIf="campo.id === activo" class="cursor"></span>
+         </span>
+         <span *ngIf="error(campo.id)" class="error">{{ error(campo.id) }}</span>
+         <button
+            *ngIf="campo.id === activo && valores[campo.id]"
+            class="limpiar"
+            (pointerdown)="$event.stopPropagation(); limpiar()"
+            aria-label="Borrar todo"
+         >
+            ✕
+         </button>
+      </div>
+   </div>
 
-      <ion-item>
-         <ion-input
-            label="Nombre o Razón social *"
-            labelPlacement="stacked"
-            [value]="razonSocial"
-            (ionInput)="filtrarRepeticion('razonSocial', $event)"
-            [maxlength]="255"
-         ></ion-input>
-      </ion-item>
+   <div class="teclado" [class.email]="activo === 'email'">
+      <div class="fila" *ngFor="let fila of teclado">
+         <button
+            *ngFor="let tecla of fila"
+            [class]="tecla.clase || ''"
+            [style.flex-grow]="tecla.ancho"
+            (pointerdown)="onTecla($event, tecla)"
+         >
+            {{ tecla.etiqueta }}
+         </button>
+      </div>
+   </div>
 
-      <ion-item>
-         <ion-input
-            label="Email"
-            labelPlacement="stacked"
-            type="email"
-            inputmode="email"
-            placeholder="Para recibir la factura"
-            [value]="email"
-            (ionInput)="filtrarRepeticion('email', $event)"
-            [maxlength]="255"
-         ></ion-input>
-      </ion-item>
-      <ion-note color="danger" class="error" *ngIf="!emailValido">
-         Email inválido
-      </ion-note>
-
-      <ion-item>
-         <ion-input
-            label="Teléfono"
-            labelPlacement="stacked"
-            inputmode="tel"
-            [value]="telefono"
-            (ionInput)="filtrarRepeticion('telefono', $event)"
-            [maxlength]="30"
-         ></ion-input>
-      </ion-item>
-   </ion-list>
-
-   <ion-button
-      expand="block"
-      class="enviar"
-      (click)="enviar()"
-      [disabled]="!formValido || isEnviando"
-   >
-      <ion-spinner *ngIf="isEnviando" name="crescent"></ion-spinner>
-      <span *ngIf="!isEnviando">Enviar datos</span>
-   </ion-button>
-
-   <!-- antes era un boton chico en la barra superior, dificil de tocar -->
-   <ion-button
-      expand="block"
-      fill="outline"
-      color="medium"
-      class="omitir"
-      (click)="cancelar()"
-      [disabled]="isEnviando"
-   >
-      Omitir, no quiero factura
-   </ion-button>
+   <div class="acciones">
+      <ion-button
+         fill="outline"
+         color="medium"
+         class="omitir"
+         (click)="cancelar()"
+         [disabled]="isEnviando"
+      >
+         Omitir, no quiero factura
+      </ion-button>
+      <ion-button
+         class="enviar"
+         (click)="enviar()"
+         [disabled]="!formValido || isEnviando"
+      >
+         <ion-spinner *ngIf="isEnviando" name="crescent"></ion-spinner>
+         <span *ngIf="!isEnviando">Enviar datos</span>
+      </ion-button>
+   </div>
 </ion-content>

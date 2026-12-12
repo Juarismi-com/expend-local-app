@@ -1,40 +1,175 @@
 .ayuda {
-   margin: 0 0 8px;
+   margin: 0 0 12px;
+   font-size: 0.95rem;
    color: var(--ion-color-medium);
 }
 
-.aviso {
-   margin: 0 0 16px;
-   font-size: 0.9rem;
-   color: var(--ion-color-medium);
+// --- campos -----------------------------------------------------------------
+
+.campos {
+   display: flex;
+   flex-direction: column;
+   gap: 8px;
+}
+
+.campo {
+   position: relative;
+   display: flex;
+   flex-direction: column;
+   padding: 8px 56px 8px 14px;
+   border: 2px solid #ccc;
+   border-radius: 10px;
+   background: #fff;
+   touch-action: manipulation;
+   user-select: none;
+
+   &.activo {
+      border-color: #3880ff;
+      background: #eef5ff;
+   }
+
+   &.con-error {
+      border-color: var(--ion-color-danger);
+   }
+}
+
+.etiqueta {
+   font-size: 0.85rem;
+   font-weight: 600;
+   color: #555;
+}
+
+.valor {
+   min-height: 34px;
+   font-size: 1.4rem;
+   line-height: 34px;
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+}
+
+.placeholder {
+   color: #aaa;
+   font-size: 1.1rem;
+}
+
+.cursor {
+   display: inline-block;
+   width: 2px;
+   height: 1.4rem;
+   margin-left: 1px;
+   vertical-align: middle;
+   background: #3880ff;
+   animation: parpadeo 1s steps(1) infinite;
+}
+
+@keyframes parpadeo {
+   50% {
+      opacity: 0;
+   }
 }
 
 .error {
-   display: block;
-   padding: 4px 16px 8px;
    font-size: 0.85rem;
+   color: var(--ion-color-danger);
 }
 
-.enviar {
-   margin-top: 24px;
-   height: 56px;
-   font-size: 1.1rem;
-}
-
-// campos altos y con letra grande: en la tablet costaba tocar cada uno
-ion-item {
-   --min-height: 76px;
-   margin-bottom: 4px;
-}
-
-ion-input {
+.limpiar {
+   position: absolute;
+   top: 50%;
+   right: 8px;
+   width: 44px;
+   height: 44px;
+   transform: translateY(-50%);
+   border: none;
+   border-radius: 50%;
+   background: #ddd;
+   color: #333;
    font-size: 1.2rem;
-   --padding-top: 10px;
-   --padding-bottom: 10px;
 }
 
-.omitir {
-   margin-top: 12px;
-   height: 56px;
-   font-size: 1.1rem;
+// --- teclado ----------------------------------------------------------------
+// Teclas grandes con pointerdown (como el teclado de la compra): el click se
+// perdia si el dedo se movia un poco.
+
+.teclado {
+   display: flex;
+   flex-direction: column;
+   gap: 6px;
+   margin-top: 14px;
+   padding: 8px;
+   border-radius: 12px;
+   background: #e4e6ea;
+   touch-action: manipulation;
+   user-select: none;
+}
+
+.fila {
+   display: flex;
+   gap: 6px;
+
+   button {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 60px;
+      padding: 0;
+      border: none;
+      border-radius: 8px;
+      background: #fff;
+      color: #111;
+      font-size: 1.5rem;
+      font-weight: 600;
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+
+      &:active {
+         background: #cfe0ff;
+      }
+   }
+
+   .especial {
+      background: #c9ccd3;
+   }
+
+   .dominio {
+      font-size: 1rem;
+   }
+
+   .borrar {
+      background: #ffd9d9;
+   }
+
+   .espacio {
+      font-size: 1rem;
+      color: #666;
+   }
+
+   .siguiente {
+      background: #3880ff;
+      color: #fff;
+      font-size: 1.2rem;
+
+      &:active {
+         background: #2a62c4;
+      }
+   }
+}
+
+// el teclado del email tiene una fila mas: teclas un poco mas bajas
+.teclado.email .fila button {
+   height: 52px;
+}
+
+// --- botones ----------------------------------------------------------------
+
+.acciones {
+   display: flex;
+   gap: 10px;
+   margin-top: 14px;
+
+   ion-button {
+      flex: 1;
+      height: 56px;
+      margin: 0;
+      font-size: 1.1rem;
+   }
 }
