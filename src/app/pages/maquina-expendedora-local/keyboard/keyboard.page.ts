@@ -176,14 +176,14 @@ export class KeyboardPage implements OnInit, OnDestroy {
          const venta_id = res?.data?.id;
          if (!venta_id) throw "No se pudo registrar la venta, intente de nuevo";
 
-         // sin timeout, si se cortaba la red a mitad del pago la pantalla
-         // quedaba en "Siga las instrucciones en el POS" hasta reiniciar
+         // Sin limite de espera: el servidor espera a que el POS diga si cobro
+         // o no. Si cortaramos antes, la pantalla mostraba error mientras la
+         // maquina terminaba cobrando y despachando.
          const ruta = metodoPago == "QR" ? "qr" : "ux";
          cobroIniciado = true;
          const resPos: any = await axios.patch(
             `${maquinaHost}/vending/${venta_id}/${ruta}`,
             undefined,
-            { timeout: KeyboardPage.TIMEOUT_COBRO_MS },
          );
 
          // El servidor responde 200 aun cuando el pago falla (con message y
@@ -226,11 +226,9 @@ export class KeyboardPage implements OnInit, OnDestroy {
       }
    }
 
-   // Tiempos maximos de las llamadas al servidor local. El cobro tarda como
-   // maximo ~95 s en el servidor (QR 90 s + 5 s del motor): el margen evita
-   // cortar un pago que todavia esta en curso.
+   // Tiempo maximo para registrar la venta en el servidor local. El cobro no
+   // tiene limite (ver createVenta).
    private static readonly TIMEOUT_CREAR_MS = 15_000;
-   private static readonly TIMEOUT_COBRO_MS = 150_000;
    private static readonly TOAST_ERROR_MS = 4000;
 
    // Mensaje para el cliente, siempre en español: antes podian salir textos
