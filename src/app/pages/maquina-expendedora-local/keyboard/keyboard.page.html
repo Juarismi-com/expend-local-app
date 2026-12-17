@@ -1,6 +1,6 @@
 <ion-header>
    <ion-toolbar [color]="demo ? 'warning' : 'primary'">
-      <ion-title>¿Qué producto desea?</ion-title>
+      <ion-title>{{ voucherSlot ? 'Pago con voucher' : '¿Qué producto desea?' }}</ion-title>
       <!-- en modo prueba se avisa que no se cobra -->
       <ion-note slot="end" *ngIf="demo" class="aviso-prueba">MODO PRUEBA · sin cobro</ion-note>
    </ion-toolbar>
@@ -8,14 +8,14 @@
 
 <ion-content>
    <!-- como comprar, en 3 pasos; se resalta el paso en el que esta el cliente -->
-   <ol class="pasos">
+   <ol class="pasos" *ngIf="!voucherSlot">
       <li [class.activo]="pasoActual === 1">
          <span class="numero">1</span>
          <span class="texto">Ingrese el número del producto</span>
       </li>
       <li [class.activo]="pasoActual === 2">
          <span class="numero">2</span>
-         <span class="texto">Toque Confirmar y elija QR o tarjeta</span>
+         <span class="texto">Toque Confirmar y elija QR, tarjeta o voucher</span>
       </li>
       <li [class.activo]="pasoActual === 3">
          <span class="numero">3</span>
@@ -23,7 +23,15 @@
       </li>
    </ol>
 
-   <div class="display">{{ displayValue || 'Ingrese número' }}</div>
+   <!-- modo voucher: el mismo teclado se usa para el codigo -->
+   <div class="aviso-voucher" *ngIf="voucherSlot">
+      Ingrese el código del voucher para el producto <strong>{{ voucherSlot }}</strong> y toque
+      Confirmar
+   </div>
+
+   <div class="display" [class.display-voucher]="voucherSlot">
+      {{ displayValue || (voucherSlot ? 'Código del voucher' : 'Ingrese número') }}
+   </div>
 
    <div class="keyboard-container">
       <div class="keyboard-row" *ngFor="let row of rows">
@@ -37,6 +45,13 @@
       </div>
 
       <div class="keyboard-row acciones-row">
+         <button
+            *ngIf="voucherSlot"
+            class="special volver-btn"
+            (pointerdown)="onKeyPointer($event, 'SalirVoucher')"
+         >
+            ✕ Volver
+         </button>
          <button class="special borrar-btn" (pointerdown)="onKeyPointer($event, 'Backspace')">
             ⌫ Borrar
          </button>

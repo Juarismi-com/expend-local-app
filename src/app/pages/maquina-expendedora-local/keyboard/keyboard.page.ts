@@ -51,6 +51,21 @@ export class KeyboardPage implements OnInit, OnDestroy {
       this.keys.slice(6, 9), // 7 8 9
    ];
 
+   // Pago con voucher: al elegir "Voucher" el mismo teclado pasa a cargar el
+   // codigo (numerico) del voucher para este slot. null = modo normal.
+   voucherSlot: string | null = null;
+   static readonly MAX_DIGITOS_VOUCHER = 12;
+   static readonly MIN_DIGITOS_VOUCHER = 6;
+
+   get maxDigitos() {
+      return this.voucherSlot ? KeyboardPage.MAX_DIGITOS_VOUCHER : KeyboardPage.MAX_DIGITOS;
+   }
+
+   salirVoucher() {
+      this.voucherSlot = null;
+      this.displayValue = "";
+   }
+
    // paso de la guia de compra a resaltar
    get pasoActual(): 1 | 2 | 3 {
       if (this.isProcesandoPago) return 3;
@@ -117,6 +132,7 @@ export class KeyboardPage implements OnInit, OnDestroy {
       this.inactividadTimer = setTimeout(() => {
          if (!this.alertaPagoAbierta && !this.isProcesandoPago) {
             this.displayValue = "";
+            this.voucherSlot = null;
          }
       }, KeyboardPage.INACTIVIDAD_MS);
    }
@@ -125,6 +141,8 @@ export class KeyboardPage implements OnInit, OnDestroy {
       this.reiniciarInactividad();
       if (key === "Backspace") {
          this.onBackspace();
+      } else if (key === "SalirVoucher") {
+         this.salirVoucher();
       } else if (key === "Enter") {
          this.onEnter();
       } else {
@@ -137,17 +155,27 @@ export class KeyboardPage implements OnInit, OnDestroy {
    static readonly MAX_DIGITOS = 2;
 
    addCharacter(char: string) {
-      if (this.displayValue.length >= KeyboardPage.MAX_DIGITOS) return;
+      if (this.displayValue.length >= this.maxDigitos) return;
       this.displayValue += char;
    }
 
-   async createVenta(metodoPago: String, slotNum: any, quiereFactura = false) {
+   async createVenta(
+      metodoPago: String,
+      slotNum: any,
+      quiereFactura = false,
+      codigoVoucher?: string,
+   ) {
       if (this.isProcesandoPago) return;
       if (this.demo) return this.simularVenta(metodoPago, slotNum, quiereFactura);
       this.isProcesandoPago = true;
+      const esVoucher = metodoPago == "VOUCHER";
+      // motivo de rechazo que devuelve el servidor (ej. VOUCHER_USADO)
+      let motivo: string | undefined;
 
       const loading = await this.loadingController.create({
-         message: "Siga las instrucciones en el POS. Puede demorar unos segundos",
+         message: esVoucher
+            ? "Validando el voucher..."
+            : "Siga las instrucciones en el POS. Puede demorar unos segundos",
          backdropDismiss: false,
       });
       await loading.present();
@@ -179,11 +207,11 @@ export class KeyboardPage implements OnInit, OnDestroy {
          // Sin limite de espera: el servidor espera a que el POS diga si cobro
          // o no. Si cortaramos antes, la pantalla mostraba error mientras la
          // maquina terminaba cobrando y despachando.
-         const ruta = metodoPago == "QR" ? "qr" : "ux";
+         const ruta = esVoucher ? "voucher" : metodoPago == "QR" ? "qr" : "ux";
          cobroIniciado = true;
          const resPos: any = await axios.patch(
             `${maquinaHost}/vending/${venta_id}/${ruta}`,
-            undefined,
+            esVoucher ? { codigo: codigoVoucher } : undefined,
          );
 
          // El servidor responde 200 aun cuando el pago falla (con message y
@@ -191,6 +219,7 @@ export class KeyboardPage implements OnInit, OnDestroy {
          // 400, y un rechazo con otro codigo de Bancard (201, 204...) se
          // mostraba como "Pago procesado". Aprobado es solo la venta en estado A.
          if (resPos?.data?.estado !== "A") {
+            motivo = resPos?.data?.motivo;
             throw resPos?.data?.message || "No se pudo confirmar el pago";
          }
 
@@ -206,7 +235,10 @@ export class KeyboardPage implements OnInit, OnDestroy {
                8000,
             );
          } else {
-            await this.showToast("Pago procesado correctamente", "success");
+            await this.showToast(
+               esVoucher ? "Voucher aceptado, retire su producto" : "Pago procesado correctamente",
+               "success",
+            );
          }
          ventaAprobadaUuid = resPos?.data?.uuid || res?.data?.uuid || null;
       } catch (error: any) {
@@ -219,6 +251,16 @@ export class KeyboardPage implements OnInit, OnDestroy {
       } finally {
          await loading.dismiss();
          this.isProcesandoPago = false;
+         // codigo mal ingresado, usado, vencido...: se queda en modo voucher
+         // para que lo vuelva a ingresar (salvo bloqueo por intentos)
+         const reintentar =
+            esVoucher &&
+            !ventaAprobadaUuid &&
+            motivo?.startsWith("VOUCHER_") &&
+            motivo !== "VOUCHER_BLOQUEADO";
+         this.voucherSlot = reintentar ? String(slotNum) : null;
+         this.displayValue = "";
+         this.reiniciarInactividad();
       }
 
       if (ventaAprobadaUuid) {
@@ -308,6 +350,8 @@ export class KeyboardPage implements OnInit, OnDestroy {
       // el otro encima y la pantalla parecia bloqueada
       if (this.alertaPagoAbierta || this.isProcesandoPago) return;
 
+      if (this.voucherSlot) return this.confirmarVoucher();
+
       if (!this.displayValue) {
          await this.showToast("Ingrese un valor primero", "warning");
          return;
@@ -336,6 +380,19 @@ export class KeyboardPage implements OnInit, OnDestroy {
          console.error("No se pudo abrir el alert de pago", e);
          this.alertaPagoAbierta = false;
       }
+   }
+
+   private async confirmarVoucher() {
+      const codigo = this.displayValue;
+      if (codigo.length < KeyboardPage.MIN_DIGITOS_VOUCHER) {
+         await this.showToast(
+            `El código tiene al menos ${KeyboardPage.MIN_DIGITOS_VOUCHER} números`,
+            "warning",
+         );
+         return;
+      }
+      // con voucher no se pide factura: el producto no se cobra
+      this.createVenta("VOUCHER", this.voucherSlot, false, codigo);
    }
 
    // Si el cliente se va con el alert abierto, el siguiente lo encontraba con
@@ -380,6 +437,15 @@ export class KeyboardPage implements OnInit, OnDestroy {
                handler: (values: string[]) => {
                   this.displayValue = "";
                   this.createVenta("TARJETA", slotNum, values?.includes("factura"));
+               },
+            },
+            // el teclado pasa a cargar el codigo del voucher (ver voucherSlot)
+            {
+               text: "Voucher",
+               cssClass: "btn-pagar",
+               handler: () => {
+                  this.displayValue = "";
+                  this.voucherSlot = slotNum;
                },
             },
          ],
