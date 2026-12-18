@@ -18,6 +18,7 @@ import axios from "axios";
 
 import { environment } from "../environments/environment";
 import { MaquinaExpendedoraService } from "./services/maquina-expendedora.service";
+import { SyncMaquinaService } from "./services/sync-maquina.service";
 
 const VERSION_CHECK_INTERVAL_MS = 60000;
 const IP_REFRESH_INTERVAL_MS = 60000;
@@ -63,6 +64,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       private meService: MeService,
       private maquinaService: MaquinaExpendedoraService,
       private zone: NgZone,
+      private syncMaquina: SyncMaquinaService,
    ) {}
 
    async ngOnInit() {
@@ -123,6 +125,9 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
          });
 
       this.watchMaquinaHealth();
+
+      // atiende el "Sincronizar ahora" del admin en cualquier pantalla
+      this.syncMaquina.iniciarAtencionPedidos();
    }
 
    ngOnDestroy(): void {
@@ -131,6 +136,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       if (this.versionCheckSub) this.versionCheckSub.unsubscribe();
       if (this.healthCheckSub) this.healthCheckSub.unsubscribe();
       if (this.quitarListenerFullscreen) this.quitarListenerFullscreen();
+      this.syncMaquina.detenerAtencionPedidos();
    }
 
    // Consulta el servidor local de la maquina; si no responde muestra la
@@ -318,7 +324,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
             url: "/fuera-de-servicio",
          },
          {
-            title: "Configuración APP",
+            title: "Configuración",
             url: "/maquina-local",
          },
       ];

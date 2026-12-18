@@ -3,32 +3,182 @@
       <ion-buttons slot="start">
          <ion-menu-button></ion-menu-button>
       </ion-buttons>
-      <ion-title>Configuración APP</ion-title>
+      <ion-title>Configuración de la máquina</ion-title>
+      <ion-buttons slot="end">
+         <ion-button (click)="cargar()" [disabled]="cargando">
+            <ion-icon slot="icon-only" name="refresh"></ion-icon>
+         </ion-button>
+      </ion-buttons>
    </ion-toolbar>
+   <ion-progress-bar *ngIf="cargando || sync?.ejecutando" type="indeterminate"></ion-progress-bar>
 </ion-header>
 
-<ion-content class="ion-padding">
-   <ion-item>
-      <ion-label position="floating">Clave</ion-label>
-      <ion-input [(ngModel)]="key"></ion-input>
-   </ion-item>
+<ion-content color="light">
+   <ion-refresher slot="fixed" (ionRefresh)="cargar($event)">
+      <ion-refresher-content></ion-refresher-content>
+   </ion-refresher>
 
-   <ion-item>
-      <ion-label position="floating">Valor</ion-label>
-      <ion-input [(ngModel)]="value"></ion-input>
-   </ion-item>
+   <div class="panel">
+      <!-- ESTADO -->
+      <section class="estado">
+         <div class="tile" [class.ok]="maquinaOnline" [class.mal]="maquinaOnline === false">
+            <span class="tile-label">Máquina</span>
+            <span class="tile-valor">
+               {{ maquinaOnline === null ? '…' : maquinaOnline ? 'Conectada' : 'Sin conexión' }}
+            </span>
+         </div>
+         <div class="tile" [class.ok]="adminOnline" [class.mal]="adminOnline === false">
+            <span class="tile-label">Admin (internet)</span>
+            <span class="tile-valor">
+               {{ adminOnline === null ? '…' : adminOnline ? 'Conectado' : 'Sin conexión' }}
+            </span>
+         </div>
+         <div class="tile">
+            <span class="tile-label">Última sincronización</span>
+            <span class="tile-valor">{{ haceCuanto(ultimaSync) }}</span>
+         </div>
+         <div class="tile" [class.ok]="filas.length && !totalDiferencias" [class.alerta]="totalDiferencias">
+            <span class="tile-label">Slots al día</span>
+            <span class="tile-valor">{{ totalAlDia }} / {{ filas.length }}</span>
+         </div>
+      </section>
 
-   <ion-button expand="block" (click)="addItem()"> Agregar </ion-button>
+      <!-- SINCRONIZAR -->
+      <section class="sync-card">
+         <div class="sync-texto">
+            <h2>Sincronizar con el admin</h2>
+            <p *ngIf="sync?.ejecutando">
+               {{ sync?.origen === 'admin' ? 'Pedido desde el admin: ' : '' }}descargando la
+               configuración…
+            </p>
+            <p *ngIf="!sync?.ejecutando && pedidoPendiente" class="aviso">
+               El admin pidió sincronizar. Se aplica en unos segundos.
+            </p>
+            <p *ngIf="!sync?.ejecutando && sync?.error" class="error">
+               {{ sync?.error }}
+            </p>
+            <p *ngIf="!sync?.ejecutando && !sync?.error && sync?.fecha">
+               {{ sync?.origen === 'admin' ? 'Pedido por el admin' : 'Última vez desde esta pantalla' }}
+               · {{ haceCuanto(sync?.fecha || null) }} · {{ resumenResultado }}
+            </p>
+            <p *ngIf="!sync?.ejecutando && !sync?.fecha && !pedidoPendiente">
+               La máquina descarga los cambios del admin sola cada minuto. Usá este botón para
+               traerlos ahora.
+            </p>
+         </div>
+         <ion-button
+            size="large"
+            color="main"
+            (click)="sincronizar()"
+            [disabled]="sync?.ejecutando || maquinaOnline === false"
+         >
+            <ion-icon slot="start" name="sync"></ion-icon>
+            {{ sync?.ejecutando ? 'Sincronizando…' : 'Sincronizar ahora' }}
+         </ion-button>
+      </section>
 
-   <ion-list>
-      <ion-item
-         *ngFor="let item of items"
-         (click)="copyKeyName(item.key, item.value)"
-      >
-         <ion-label>
-            <h2>{{ item.key }}</h2>
-            <p>{{ item.value }}</p>
-         </ion-label>
-      </ion-item>
-   </ion-list>
+      <!-- SLOTS -->
+      <section class="bloque">
+         <div class="bloque-header">
+            <h2>Slots configurados</h2>
+            <ion-segment [(ngModel)]="filtro" class="filtro">
+               <ion-segment-button value="todos">
+                  <ion-label>Todos ({{ filas.length }})</ion-label>
+               </ion-segment-button>
+               <ion-segment-button value="diferencias">
+                  <ion-label>Diferencias ({{ totalDiferencias }})</ion-label>
+               </ion-segment-button>
+            </ion-segment>
+         </div>
+
+         <p class="vacio" *ngIf="!cargando && !filasVisibles.length">
+            {{ filtro === 'diferencias' ? 'Todo coincide con el admin.' : 'No hay slots sincronizados todavía.' }}
+         </p>
+
+         <div class="tabla" *ngIf="filasVisibles.length">
+            <div class="fila cabecera">
+               <span>Slot</span>
+               <span>Producto</span>
+               <span class="num">Precio</span>
+               <span class="num">Stock</span>
+               <span class="num">Mín.</span>
+               <span class="num">Pines</span>
+               <span>Estado</span>
+            </div>
+
+            <div class="fila" *ngFor="let f of filasVisibles" [ngClass]="'estado-' + f.estado">
+               <span class="slot-num">{{ f.slot_num }}</span>
+               <span class="producto">
+                  <strong>{{ f.admin?.producto_nombre || (f.maquina?.producto_id ? 'Producto #' + f.maquina?.producto_id : 'Sin producto') }}</strong>
+                  <small *ngIf="(f.maquina?.activo ?? 1) == 0">Deshabilitado</small>
+               </span>
+               <span class="num">
+                  <ng-container *ngIf="(f.maquina || f.admin)?.precio_oferta > 0; else sinOferta">
+                     <s>{{ precio((f.maquina || f.admin)?.precio) }}</s>
+                     <strong class="oferta">{{ precio((f.maquina || f.admin)?.precio_oferta) }}</strong>
+                  </ng-container>
+                  <ng-template #sinOferta>{{ precio((f.maquina || f.admin)?.precio) }}</ng-template>
+               </span>
+               <span class="num">{{ f.maquina?.stock ?? '—' }}</span>
+               <span class="num">{{ (f.maquina || f.admin)?.stock_minimo ?? '—' }}</span>
+               <span class="num pines">
+                  {{ (f.maquina || f.admin)?.fila ?? '—' }} / {{ (f.maquina || f.admin)?.columna ?? '—' }}
+               </span>
+               <span class="estado-col">
+                  <ion-badge *ngIf="f.estado === 'ok'" color="success">Al día</ion-badge>
+                  <ng-container *ngIf="f.estado === 'diferente'">
+                     <ion-badge color="warning">Pendiente</ion-badge>
+                     <small>Cambió: {{ f.diferencias.join(', ') }}</small>
+                  </ng-container>
+                  <ng-container *ngIf="f.estado === 'falta_en_maquina'">
+                     <ion-badge color="warning">Pendiente</ion-badge>
+                     <small>Slot nuevo, falta descargar</small>
+                  </ng-container>
+                  <ng-container *ngIf="f.estado === 'solo_en_maquina'">
+                     <ion-badge color="medium">Solo en máquina</ion-badge>
+                     <small>No existe en el admin</small>
+                  </ng-container>
+               </span>
+            </div>
+         </div>
+      </section>
+
+      <!-- DISPOSITIVO -->
+      <section class="bloque">
+         <div class="bloque-header">
+            <h2>Este dispositivo</h2>
+         </div>
+         <ion-list lines="full" class="lista">
+            <ion-item *ngFor="let item of dispositivo" button detail="false" (click)="editar(item)">
+               <ion-label>
+                  <h3>{{ item.label }}</h3>
+                  <p class="valor" [class.falta]="!item.value">{{ item.value || 'Sin configurar' }}</p>
+                  <p *ngIf="item.ayuda" class="ayuda">{{ item.ayuda }}</p>
+               </ion-label>
+               <ion-icon name="create-outline" slot="end"></ion-icon>
+            </ion-item>
+         </ion-list>
+
+         <div class="acciones-dispositivo">
+            <ion-button fill="clear" size="small" (click)="mostrarAvanzado = !mostrarAvanzado">
+               {{ mostrarAvanzado ? 'Ocultar avanzado' : 'Avanzado' }}
+            </ion-button>
+            <ion-button fill="outline" size="small" (click)="recargarApp()">
+               <ion-icon slot="start" name="reload"></ion-icon>
+               Recargar app
+            </ion-button>
+         </div>
+
+         <div class="avanzado" *ngIf="mostrarAvanzado">
+            <p class="ayuda">Guardar cualquier clave en el almacenamiento de la tablet.</p>
+            <ion-item fill="outline">
+               <ion-input label="Clave" labelPlacement="stacked" [(ngModel)]="nuevaClave"></ion-input>
+            </ion-item>
+            <ion-item fill="outline">
+               <ion-input label="Valor" labelPlacement="stacked" [(ngModel)]="nuevoValor"></ion-input>
+            </ion-item>
+            <ion-button expand="block" (click)="agregarClave()">Guardar clave</ion-button>
+         </div>
+      </section>
+   </div>
 </ion-content>
