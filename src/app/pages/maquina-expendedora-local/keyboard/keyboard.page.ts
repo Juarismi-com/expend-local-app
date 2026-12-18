@@ -8,6 +8,7 @@ import {
 } from "@ionic/angular";
 import axios from "axios";
 import { StorageService } from "src/app/services/storage.service";
+import { PantallaClienteService } from "src/app/services/pantalla-cliente.service";
 import { FacturaModalComponent } from "src/app/components/factura-modal/factura-modal.component";
 import { ReclamoQrModalComponent } from "src/app/components/reclamo-qr-modal/reclamo-qr-modal.component";
 
@@ -24,7 +25,11 @@ export class KeyboardPage implements OnInit, OnDestroy {
       private storageService: StorageService,
       private modalController: ModalController,
       private route: ActivatedRoute,
+      private pantallaCliente: PantallaClienteService,
    ) {}
+
+   // el admin decide si se muestran los pasos de "como comprar"
+   readonly config$ = this.pantallaCliente.config$;
 
    // /keyboard-demo: pago simulado y factura sin enviar (ver app-routing)
    readonly demo = this.route.snapshot.data["demo"] === true;

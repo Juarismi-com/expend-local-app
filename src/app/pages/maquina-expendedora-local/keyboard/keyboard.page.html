@@ -7,8 +7,9 @@
 </ion-header>
 
 <ion-content>
-   <!-- como comprar, en 3 pasos; se resalta el paso en el que esta el cliente -->
-   <ol class="pasos" *ngIf="!voucherSlot">
+   <!-- como comprar, en 3 pasos; se resalta el paso en el que esta el cliente.
+        Se oculta desde el admin (Datos tecnicos > Pantalla del cliente) -->
+   <ol class="pasos" *ngIf="!voucherSlot && (config$ | async)?.mostrar_instructivo">
       <li [class.activo]="pasoActual === 1">
          <span class="numero">1</span>
          <span class="texto">Ingrese el número del producto</span>

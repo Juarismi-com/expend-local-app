@@ -3,12 +3,16 @@
       <h1>¡Gracias por su compra!</h1>
       <p class="demo" *ngIf="demo">PRUEBA · venta simulada</p>
 
-      <p class="titulo">¿Algún reclamo o sugerencia?</p>
-      <p class="ayuda">Escanee el código para escribirnos por WhatsApp</p>
+      <ng-container *ngIf="telefono">
+         <p class="titulo">¿Algún reclamo o sugerencia?</p>
+         <p class="ayuda">Escanee el código para escribirnos por WhatsApp</p>
 
-      <div class="qr">
-         <img *ngIf="qrDataUrl" [src]="qrDataUrl" alt="QR de reclamos por WhatsApp" />
-      </div>
+         <div class="qr">
+            <img *ngIf="qrDataUrl" [src]="qrDataUrl" alt="QR de reclamos por WhatsApp" />
+         </div>
+
+         <p class="telefono">WhatsApp: {{ telefono }}</p>
+      </ng-container>
 
       <p class="venta">Venta: {{ ventaId }}</p>
 

@@ -21,6 +21,7 @@ import axios from "axios";
 import { environment } from "../environments/environment";
 import { MaquinaExpendedoraService } from "./services/maquina-expendedora.service";
 import { SyncMaquinaService } from "./services/sync-maquina.service";
+import { PantallaClienteService } from "./services/pantalla-cliente.service";
 import { BloqueoService, esRutaCliente } from "./services/bloqueo.service";
 import { KioscoService } from "./services/kiosco.service";
 import { PinModalComponent } from "./components/pin-modal/pin-modal.component";
@@ -82,6 +83,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       private maquinaService: MaquinaExpendedoraService,
       private zone: NgZone,
       private syncMaquina: SyncMaquinaService,
+      private pantallaCliente: PantallaClienteService,
       private bloqueo: BloqueoService,
       private modalCtrl: ModalController,
       private platform: Platform,
@@ -150,6 +152,9 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
 
       // atiende el "Sincronizar ahora" del admin en cualquier pantalla
       this.syncMaquina.iniciarAtencionPedidos();
+
+      // instructivo y WhatsApp de reclamos configurados en el admin
+      this.pantallaCliente.iniciar();
    }
 
    ngOnDestroy(): void {
@@ -159,6 +164,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       if (this.healthCheckSub) this.healthCheckSub.unsubscribe();
       if (this.quitarListenerFullscreen) this.quitarListenerFullscreen();
       this.syncMaquina.detenerAtencionPedidos();
+      this.pantallaCliente.detener();
       this.routerSub?.unsubscribe();
    }
 
