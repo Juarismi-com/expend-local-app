@@ -128,3 +128,14 @@ ion-item.selected {
    pointer-events: none;
    user-select: none;
 }
+
+// esquina superior izquierda, invisible, por encima del header del teclado
+.zona-config {
+   position: fixed;
+   top: 0;
+   left: 0;
+   width: 90px;
+   height: 90px;
+   z-index: 1000;
+   background: transparent;
+}

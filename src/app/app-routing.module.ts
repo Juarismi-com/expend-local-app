@@ -1,10 +1,12 @@
 import { NgModule } from "@angular/core";
 import { PreloadAllModules, RouterModule, Routes } from "@angular/router";
 import { authGuard } from "./guards/auth.guard";
+import { bloqueoGuard } from "./guards/bloqueo.guard";
 
 const routes: Routes = [
    {
       path: "",
+      canActivate: [bloqueoGuard],
       loadChildren: () =>
          import("./maquina-expendedora-local/inicio/inicio.module").then(
             (m) => m.InicioPageModule,
@@ -12,7 +14,7 @@ const routes: Routes = [
    },
    {
       path: "producto-list",
-      canActivate: [authGuard],
+      canActivate: [authGuard, bloqueoGuard],
       loadChildren: () =>
          import(
             "./pages/maquina-expendedora/producto/producto-list/producto-list.module"
@@ -28,6 +30,7 @@ const routes: Routes = [
 
    {
       path: "about-us",
+      canActivate: [bloqueoGuard],
       loadChildren: () =>
          import("./pages/about-us/about-us.module").then(
             (m) => m.AboutUsPageModule,
@@ -35,6 +38,7 @@ const routes: Routes = [
    },
    {
       path: "maquina-expendedora-list",
+      canActivate: [bloqueoGuard],
       loadChildren: () =>
          import(
             "./pages/maquina-expendedora/maquina-expendedora-list/maquina-expendedora-list.module"
@@ -42,6 +46,7 @@ const routes: Routes = [
    },
    {
       path: "maquina-expendedora-list/:uuid",
+      canActivate: [bloqueoGuard],
       loadChildren: () =>
          import(
             "./pages/maquina-expendedora/maquina-expendedora-detail/maquina-expendedora-detail.module"
@@ -49,6 +54,7 @@ const routes: Routes = [
    },
    {
       path: "venta-list",
+      canActivate: [bloqueoGuard],
       loadChildren: () =>
          import(
             "./pages/maquina-expendedora/venta-list/venta-list.module"
@@ -65,6 +71,7 @@ const routes: Routes = [
       // mismo teclado del cliente pero con el pago simulado y sin enviar la
       // factura, para probar el flujo sin comprar. No es la ruta del cliente.
       path: "keyboard-demo",
+      canActivate: [bloqueoGuard],
       data: { demo: true },
       loadChildren: () =>
          import(
@@ -73,6 +80,7 @@ const routes: Routes = [
    },
    {
       path: "maquina-local",
+      canActivate: [bloqueoGuard],
       loadChildren: () =>
          import(
             "./maquina-expendedora-local/maquina-config/maquina-config.module"
@@ -80,6 +88,7 @@ const routes: Routes = [
    },
    {
       path: "keyboard-slot-test",
+      canActivate: [bloqueoGuard],
       loadChildren: () =>
          import(
             "./pages/maquina-expendedora-local/keyboard-slot-test/keyboard-slot-test.module"
@@ -87,6 +96,7 @@ const routes: Routes = [
    },
    {
       path: "inicio",
+      canActivate: [bloqueoGuard],
       loadChildren: () =>
          import("./maquina-expendedora-local/inicio/inicio.module").then(
             (m) => m.InicioPageModule,
@@ -101,6 +111,7 @@ const routes: Routes = [
    },
    {
       path: "dispenser-list-test",
+      canActivate: [bloqueoGuard],
       loadChildren: () =>
          import(
             "./pages/maquina-expendedora-local/dispenser-list/dispenser-list.module"

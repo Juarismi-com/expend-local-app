@@ -143,6 +143,53 @@
          </div>
       </section>
 
+      <!-- MODO KIOSCO: solo en la apk -->
+      <section class="bloque" *ngIf="kiosco.disponible">
+         <div class="bloque-header">
+            <h2>Modo kiosco</h2>
+            <span
+               class="kiosco-estado"
+               [class.ok]="kioscoEstado?.activo"
+               [class.falta]="!kioscoEstado?.activo"
+            >
+               {{ !kioscoEstado?.duenioDispositivo ? 'No configurado' : kioscoEstado?.activo ?
+               'Activo' : 'Pausado' }}
+            </span>
+         </div>
+
+         <ng-container *ngIf="kioscoEstado?.duenioDispositivo; else sinDuenio">
+            <p class="ayuda">
+               Con el kiosco activo no se puede salir de la app, ni ver la barra de
+               navegación, ni bajar la cortina de Wi-Fi. Para tocar ajustes pausalo acá;
+               vuelve solo al volver al teclado del cliente.
+            </p>
+            <div class="acciones-kiosco">
+               <ion-button fill="outline" (click)="salirKiosco('wifi')">
+                  <ion-icon slot="start" name="wifi"></ion-icon>
+                  Abrir Wi-Fi
+               </ion-button>
+               <ion-button fill="outline" (click)="salirKiosco('general')">
+                  <ion-icon slot="start" name="settings-outline"></ion-icon>
+                  Ajustes de Android
+               </ion-button>
+               <ion-button *ngIf="kioscoEstado?.activo" fill="clear" (click)="salirKiosco()">
+                  Pausar kiosco
+               </ion-button>
+               <ion-button *ngIf="!kioscoEstado?.activo" (click)="volverKiosco()">
+                  <ion-icon slot="start" name="lock-closed"></ion-icon>
+                  Activar kiosco
+               </ion-button>
+            </div>
+         </ng-container>
+         <ng-template #sinDuenio>
+            <p class="ayuda">
+               Falta configurar la tablet una sola vez (sin cuentas de Google cargadas),
+               conectada por adb:
+            </p>
+            <code class="comando">adb shell dpm set-device-owner io.ionic.starter/.KioscoAdminReceiver</code>
+         </ng-template>
+      </section>
+
       <!-- DISPOSITIVO -->
       <section class="bloque">
          <div class="bloque-header">

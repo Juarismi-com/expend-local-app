@@ -7,6 +7,7 @@ import { IonicModule, IonicRouteStrategy } from "@ionic/angular";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 
 import { AppComponent } from "./app.component";
+import { PinModalComponent } from "./components/pin-modal/pin-modal.component";
 
 import { AppRoutingModule } from "./app-routing.module";
 
@@ -17,7 +18,7 @@ import { PipeModule } from "./pipes/pipe/pipe.module";
 import localeEs from "@angular/common/locales/es";
 
 @NgModule({
-   declarations: [AppComponent],
+   declarations: [AppComponent, PinModalComponent],
    imports: [
       BrowserModule,
       IonicModule.forRoot(),

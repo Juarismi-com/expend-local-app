@@ -3,6 +3,7 @@ import { AlertController, ToastController } from "@ionic/angular";
 import { Subscription } from "rxjs";
 import { StorageService } from "src/app/services/storage.service";
 import { EstadoSync, SyncMaquinaService } from "src/app/services/sync-maquina.service";
+import { EstadoKiosco, KioscoService } from "src/app/services/kiosco.service";
 
 // claves del dispositivo que se pueden editar desde el panel
 const CLAVES_DISPOSITIVO = [
@@ -51,6 +52,8 @@ export class MaquinaConfigPage implements OnDestroy {
    nuevoValor = "";
 
    sync: EstadoSync | null = null;
+   // modo kiosco de Android (solo en la apk; null en el navegador)
+   kioscoEstado: EstadoKiosco | null = null;
    private syncSub: Subscription | undefined;
 
    constructor(
@@ -58,6 +61,7 @@ export class MaquinaConfigPage implements OnDestroy {
       private alertController: AlertController,
       private storageService: StorageService,
       private syncMaquina: SyncMaquinaService,
+      public kiosco: KioscoService,
    ) {}
 
    ionViewWillEnter() {
@@ -68,6 +72,7 @@ export class MaquinaConfigPage implements OnDestroy {
          if (terminoUnSync) this.cargar();
       });
       this.cargar();
+      this.cargarKiosco();
    }
 
    ionViewWillLeave() {
@@ -256,6 +261,31 @@ export class MaquinaConfigPage implements OnDestroy {
          requiereRecarga ? "Guardado. Recargá la app para aplicar el cambio" : "Guardado",
          "success",
       );
+   }
+
+   async cargarKiosco() {
+      try {
+         this.kioscoEstado = await this.kiosco.estado();
+      } catch (e) {
+         console.error(e);
+         this.kioscoEstado = null;
+      }
+   }
+
+   /** Sale del kiosco para tocar el Wi-Fi o los ajustes; vuelve solo al ir al teclado */
+   async salirKiosco(abrir?: "wifi" | "general") {
+      try {
+         this.kioscoEstado = await this.kiosco.salir();
+         if (abrir) await this.kiosco.abrirAjustes(abrir);
+      } catch (e: any) {
+         this.toast(e?.message || "No se pudo salir del modo kiosco", "danger");
+      }
+   }
+
+   async volverKiosco() {
+      this.kioscoEstado = await this.kiosco.entrar();
+      if (this.kioscoEstado?.duenioDispositivo && !this.kioscoEstado.activo)
+         this.toast("No se pudo activar el modo kiosco", "danger");
    }
 
    recargarApp() {

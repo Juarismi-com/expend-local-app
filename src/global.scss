@@ -216,3 +216,10 @@ ion-modal.modal-factura {
    --max-width: 900px;
    --border-radius: 12px;
 }
+
+// PIN de Configuracion: dialogo centrado con el teclado numerico
+ion-modal.pin-modal {
+   --width: 360px;
+   --height: 620px;
+   --border-radius: 18px;
+}

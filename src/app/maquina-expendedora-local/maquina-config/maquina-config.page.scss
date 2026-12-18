@@ -230,3 +230,37 @@ s {
    gap: 8px;
    margin-top: 8px;
 }
+
+.kiosco-estado {
+   font-weight: 600;
+   padding: 4px 10px;
+   border-radius: 999px;
+   font-size: 0.85rem;
+
+   &.ok {
+      background: rgba(var(--ion-color-success-rgb), 0.15);
+      color: var(--ion-color-success-shade);
+   }
+
+   &.falta {
+      background: rgba(var(--ion-color-warning-rgb), 0.18);
+      color: var(--ion-color-warning-shade);
+   }
+}
+
+.acciones-kiosco {
+   display: flex;
+   flex-wrap: wrap;
+   gap: 8px;
+   margin-top: 8px;
+}
+
+.comando {
+   display: block;
+   padding: 10px 12px;
+   border-radius: 8px;
+   background: var(--ion-color-light);
+   font-size: 0.85rem;
+   word-break: break-all;
+   user-select: all;
+}

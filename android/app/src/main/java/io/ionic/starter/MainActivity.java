@@ -15,7 +15,11 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(KioscoPlugin.class);
         super.onCreate(savedInstanceState);
+
+        // la pantalla de la maquina no se apaga
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         // Para admitir redes con http
          WebView webView = getBridge().getWebView();
@@ -29,6 +33,13 @@ public class MainActivity extends BridgeActivity {
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
             window.setStatusBarColor(getResources().getColor(R.color.colorPrimaryDark));
         }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // modo kiosco: sin inicio, recientes ni cortina (si la app es duenia del dispositivo)
+        Kiosco.aplicar(this);
     }
 
     @Override

@@ -9,16 +9,21 @@ import {
 import { Storage } from "@ionic/storage-angular";
 import { StorageService } from "./services/storage.service";
 import { TokenService } from "./services/auth/token.service";
-import { Router } from "@angular/router";
-import { MenuController } from "@ionic/angular";
+import { NavigationEnd, Router } from "@angular/router";
+import { MenuController, ModalController, Platform } from "@ionic/angular";
+import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { MeService } from "./services/auth/me.service";
 import { Subscription, from, interval, of, timer } from "rxjs";
-import { catchError, switchMap } from "rxjs/operators";
+import { catchError, filter, switchMap } from "rxjs/operators";
 import axios from "axios";
 
 import { environment } from "../environments/environment";
 import { MaquinaExpendedoraService } from "./services/maquina-expendedora.service";
 import { SyncMaquinaService } from "./services/sync-maquina.service";
+import { BloqueoService, esRutaCliente } from "./services/bloqueo.service";
+import { KioscoService } from "./services/kiosco.service";
+import { PinModalComponent } from "./components/pin-modal/pin-modal.component";
 
 const VERSION_CHECK_INTERVAL_MS = 60000;
 const IP_REFRESH_INTERVAL_MS = 60000;
@@ -29,6 +34,11 @@ const HEALTH_CHECK_TIMEOUT_MS = 5000;
 const HEALTH_CHECK_MAX_FALLOS = 2;
 const RUTA_CLIENTE = "/keyboard";
 const RUTA_FUERA_DE_SERVICIO = "/fuera-de-servicio";
+const RUTA_CONFIGURACION = "/maquina-local";
+// gesto oculto para entrar a Configuracion: toques seguidos en la esquina
+// superior izquierda dentro de este tiempo
+const TOQUES_CONFIG = 5;
+const TOQUES_CONFIG_MS = 3000;
 
 @Component({
    selector: "app-root",
@@ -50,6 +60,11 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
    private quitarListenerFullscreen: (() => void) | null = null;
    // momento en que se cargo la app: el admin ve si la pantalla se recargo
    private readonly cargadaEn = new Date().toISOString();
+   // pantalla del cliente: sin menu, sin boton atras, con la zona oculta del PIN
+   public enRutaCliente = false;
+   private toquesConfig: number[] = [];
+   private pidiendoPin = false;
+   private routerSub: Subscription | undefined;
 
    @Input()
    public usuario: any = null;
@@ -67,6 +82,10 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       private maquinaService: MaquinaExpendedoraService,
       private zone: NgZone,
       private syncMaquina: SyncMaquinaService,
+      private bloqueo: BloqueoService,
+      private modalCtrl: ModalController,
+      private platform: Platform,
+      private kiosco: KioscoService,
    ) {}
 
    async ngOnInit() {
@@ -74,6 +93,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       await this.storage.create();
 
       this.listenFullscreen();
+      this.bloquearNavegacionCliente();
 
       // Genera el menu dependiendo del ambiente
       this.setMenuSide();
@@ -139,6 +159,66 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       if (this.healthCheckSub) this.healthCheckSub.unsubscribe();
       if (this.quitarListenerFullscreen) this.quitarListenerFullscreen();
       this.syncMaquina.detenerAtencionPedidos();
+      this.routerSub?.unsubscribe();
+   }
+
+   // En las pantallas del cliente no hay menu (ni deslizando desde el borde) y
+   // el boton atras de Android no hace nada. Al volver al teclado se bloquea
+   // de nuevo: para salir hay que poner el PIN otra vez.
+   bloquearNavegacionCliente() {
+      this.routerSub = this.router.events
+         .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+         .subscribe((e) => {
+            this.enRutaCliente = esRutaCliente(e.urlAfterRedirects);
+            this.menu.enable(!this.enRutaCliente);
+            if (this.enRutaCliente) {
+               this.bloqueo.bloquear();
+               this.menu.close();
+               // si se salio del kiosco para hacer mantenimiento, se vuelve a entrar
+               this.kiosco.entrar();
+            }
+         });
+
+      // con un listener registrado Capacitor deja de hacer "atras" en el
+      // WebView y le pasa el evento a Ionic, que lo filtra abajo
+      if (Capacitor.isNativePlatform()) App.addListener("backButton", () => {});
+      this.platform.backButton.subscribeWithPriority(10000, (siguiente) => {
+         if (!esRutaCliente(this.router.url)) siguiente();
+      });
+   }
+
+   // zona invisible en la esquina superior izquierda del teclado
+   toqueOculto() {
+      const ahora = Date.now();
+      this.toquesConfig = [...this.toquesConfig, ahora].filter(
+         (t) => ahora - t < TOQUES_CONFIG_MS,
+      );
+      if (this.toquesConfig.length < TOQUES_CONFIG) return;
+      this.toquesConfig = [];
+      this.abrirConfiguracion();
+   }
+
+   async abrirConfiguracion() {
+      if (this.pidiendoPin) return;
+      this.pidiendoPin = true;
+      try {
+         const pide = await this.bloqueo.pidePin();
+         if (pide === false) {
+            this.bloqueo.desbloquearSinPin();
+            await this.router.navigate([RUTA_CONFIGURACION]);
+            return;
+         }
+         const modal = await this.modalCtrl.create({
+            component: PinModalComponent,
+            cssClass: "pin-modal",
+            backdropDismiss: false,
+         });
+         await modal.present();
+         const { role } = await modal.onDidDismiss();
+         if (role === "ok") await this.router.navigate([RUTA_CONFIGURACION]);
+      } finally {
+         this.pidiendoPin = false;
+      }
    }
 
    // Consulta el servidor local de la maquina; si no responde muestra la

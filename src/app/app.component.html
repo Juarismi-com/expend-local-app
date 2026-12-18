@@ -59,6 +59,9 @@
       <ion-router-outlet id="main-content"></ion-router-outlet>
    </ion-split-pane>
 
+   <!-- gesto oculto: 5 toques seguidos aca abren el PIN de Configuracion -->
+   <div class="zona-config" *ngIf="enRutaCliente" (click)="toqueOculto()"></div>
+
    <!-- version cargada en esta pestaña, para verificar actualizaciones -->
    <div class="app-version" *ngIf="currentVersion">v{{ currentVersion }}</div>
 </ion-app>

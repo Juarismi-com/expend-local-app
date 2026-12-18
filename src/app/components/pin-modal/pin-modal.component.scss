@@ -1,0 +1,103 @@
+.pin {
+   height: 100%;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   gap: 14px;
+   padding: 24px 16px;
+   background: var(--ion-background-color, #fff);
+
+   h2 {
+      margin: 0;
+      font-size: 1.5rem;
+   }
+}
+
+.puntos {
+   display: flex;
+   gap: 12px;
+   min-height: 22px;
+}
+
+.punto {
+   width: 18px;
+   height: 18px;
+   border-radius: 50%;
+   border: 2px solid var(--ion-color-medium);
+
+   &.lleno {
+      background: var(--ion-color-primary);
+      border-color: var(--ion-color-primary);
+   }
+}
+
+.error {
+   color: var(--ion-color-danger);
+   margin: 0;
+   font-weight: 600;
+}
+
+.ayuda {
+   color: var(--ion-color-medium);
+   margin: 0;
+   font-size: 0.85rem;
+   text-align: center;
+}
+
+.numpad {
+   display: grid;
+   grid-template-columns: repeat(3, 84px);
+   gap: 10px;
+}
+
+.tecla {
+   height: 72px;
+   border-radius: 14px;
+   border: none;
+   font-size: 1.8rem;
+   font-weight: 600;
+   background: var(--ion-color-light);
+   color: var(--ion-text-color, #000);
+   touch-action: manipulation;
+
+   &:active {
+      background: var(--ion-color-light-shade);
+   }
+
+   &.especial {
+      font-size: 1.4rem;
+      color: var(--ion-color-medium-shade);
+   }
+}
+
+.acciones {
+   display: flex;
+   gap: 12px;
+   width: 100%;
+   max-width: 272px;
+
+   button {
+      flex: 1;
+      height: 56px;
+      border-radius: 12px;
+      border: none;
+      font-size: 1.1rem;
+      font-weight: 600;
+      touch-action: manipulation;
+   }
+
+   .cancelar {
+      background: var(--ion-color-light);
+      color: var(--ion-color-medium-shade);
+   }
+
+   .entrar {
+      background: var(--ion-color-primary);
+      color: var(--ion-color-primary-contrast);
+
+      &:disabled {
+         opacity: 0.5;
+      }
+   }
+}
