@@ -15,6 +15,8 @@ interface KioscoPlugin {
    entrar(): Promise<EstadoKiosco>;
    salir(): Promise<EstadoKiosco>;
    abrirAjustes(opciones?: { pantalla?: "wifi" | "general" }): Promise<void>;
+   quitar(): Promise<EstadoKiosco>;
+   recordarPin(opciones: { maquinaId: string; configurado: boolean; hash: string | null }): Promise<void>;
 }
 
 // plugin nativo de la apk (android/.../KioscoPlugin.java)
@@ -55,5 +57,24 @@ export class KioscoService {
    async abrirAjustes(pantalla: "wifi" | "general" = "wifi") {
       if (!this.disponible) return;
       await Kiosco.abrirAjustes({ pantalla });
+   }
+
+   /** Deshace el kiosco del todo: para volver a activarlo hay que repetir el adb */
+   async quitar(): Promise<EstadoKiosco | null> {
+      if (!this.disponible) return null;
+      return Kiosco.quitar();
+   }
+
+   /**
+    * Pasa el PIN (hash) a la apk para la pantalla nativa "sin conexion". Las apk
+    * viejas no tienen este metodo: se ignora.
+    */
+   async recordarPin(maquinaId: string, configurado: boolean, hash: string | null) {
+      if (!this.disponible) return;
+      try {
+         await Kiosco.recordarPin({ maquinaId, configurado, hash });
+      } catch (e) {
+         console.warn("La apk no guarda el PIN para sin conexion", e);
+      }
    }
 }

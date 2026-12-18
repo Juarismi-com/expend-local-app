@@ -37,6 +37,35 @@ public class KioscoPlugin extends Plugin {
         });
     }
 
+    /** Quita el modo kiosco del todo (deja de ser duenia del dispositivo) */
+    @PluginMethod
+    public void quitar(PluginCall call) {
+        Activity activity = getActivity();
+        activity.runOnUiThread(() -> {
+            try {
+                Kiosco.quitar(activity);
+                call.resolve(estadoActual());
+            } catch (Exception e) {
+                call.reject("No se pudo quitar el modo kiosco: " + e.getMessage());
+            }
+        });
+    }
+
+    /**
+     * Copia del PIN para la pantalla nativa "sin conexion":
+     * { maquinaId, configurado, hash } con hash = sha256("maquinaId:pin")
+     */
+    @PluginMethod
+    public void recordarPin(PluginCall call) {
+        PinLocal.recordar(
+            getContext(),
+            call.getString("maquinaId"),
+            Boolean.TRUE.equals(call.getBoolean("configurado", false)),
+            call.getString("hash")
+        );
+        call.resolve();
+    }
+
     /** Ajustes de Wi-Fi (o ajustes generales con { pantalla: "general" }); solo fuera del kiosco */
     @PluginMethod
     public void abrirAjustes(PluginCall call) {

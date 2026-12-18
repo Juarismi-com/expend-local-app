@@ -85,4 +85,23 @@ public final class Kiosco {
         }
         if (activo(activity)) activity.stopLockTask();
     }
+
+    /**
+     * Deshace el modo kiosco del todo: la app deja de ser duenia del dispositivo
+     * y de ser la pantalla de inicio. Para volver a activarlo hay que repetir
+     * adb shell dpm set-device-owner ...
+     */
+    static void quitar(Activity activity) {
+        suspendido = false;
+        if (!esDuenio(activity)) return;
+        if (activo(activity)) activity.stopLockTask();
+        DevicePolicyManager dpm = dpm(activity);
+        ComponentName admin = admin(activity);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            dpm.setStatusBarDisabled(admin, false);
+        }
+        dpm.clearPackagePersistentPreferredActivities(admin, activity.getPackageName());
+        dpm.setLockTaskPackages(admin, new String[0]);
+        dpm.clearDeviceOwnerApp(activity.getPackageName());
+    }
 }

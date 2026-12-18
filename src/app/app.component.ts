@@ -150,6 +150,9 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
 
       this.watchMaquinaHealth();
 
+      // copia del PIN en la apk para la pantalla nativa "sin conexion"
+      this.bloqueo.sincronizarPinConLaApk();
+
       // atiende el "Sincronizar ahora" del admin en cualquier pantalla
       this.syncMaquina.iniciarAtencionPedidos();
 

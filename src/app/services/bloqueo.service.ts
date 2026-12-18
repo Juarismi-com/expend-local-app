@@ -2,6 +2,7 @@ import { Injectable } from "@angular/core";
 import axios from "axios";
 import { environment } from "src/environments/environment";
 import { StorageService } from "./storage.service";
+import { KioscoService } from "./kiosco.service";
 
 const API_TIMEOUT_MS = 8000;
 // hash del ultimo PIN validado con la api: permite entrar sin internet
@@ -28,7 +29,10 @@ export type ResultadoPin =
 export class BloqueoService {
    private desbloqueado = false;
 
-   constructor(private storageService: StorageService) {}
+   constructor(
+      private storageService: StorageService,
+      private kiosco: KioscoService,
+   ) {}
 
    get estaDesbloqueado() {
       return this.desbloqueado;
@@ -51,11 +55,26 @@ export class BloqueoService {
             params: { _: Date.now() },
          });
          if (!data?.configurado) await this.storageService.remove(PIN_CACHE_KEY);
+         await this.copiarPinALaApk(maquinaId, !!data?.configurado);
          return !!data?.configurado;
       } catch (e: any) {
          if (e?.response?.status === 404) return false;
          return null;
       }
+   }
+
+   /**
+    * Al arrancar: deja en la apk el PIN vigente para la pantalla nativa
+    * "sin conexion" (que no tiene esta app cargada).
+    */
+   async sincronizarPinConLaApk() {
+      if (!this.kiosco.disponible) return;
+      await this.pidePin();
+   }
+
+   private async copiarPinALaApk(maquinaId: string, configurado: boolean) {
+      const hash = configurado ? (await this.storageService.get(PIN_CACHE_KEY)) || null : null;
+      await this.kiosco.recordarPin(maquinaId, configurado, hash);
    }
 
    /** Sin PIN configurado en el admin: se entra directo */
@@ -78,6 +97,7 @@ export class BloqueoService {
          if (!data?.ok) return { ok: false, error: "PIN incorrecto" };
          if (data.configurado)
             await this.storageService.set(PIN_CACHE_KEY, await this.hash(maquinaId, pin));
+         await this.copiarPinALaApk(maquinaId, !!data.configurado);
          this.desbloqueado = true;
          return { ok: true };
       } catch (e: any) {

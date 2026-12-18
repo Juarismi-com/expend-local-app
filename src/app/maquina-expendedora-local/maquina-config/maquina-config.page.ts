@@ -288,6 +288,32 @@ export class MaquinaConfigPage implements OnDestroy {
          this.toast("No se pudo activar el modo kiosco", "danger");
    }
 
+   /** Deshace el kiosco del todo (para devolver o reutilizar la tablet) */
+   async quitarKiosco() {
+      const alert = await this.alertController.create({
+         header: "Quitar modo kiosco",
+         message:
+            "La tablet vuelve a ser un Android normal y la app deja de ser la pantalla de inicio. " +
+            "Para volver a activarlo hay que conectarla por adb y repetir el comando.",
+         buttons: [
+            { text: "Cancelar", role: "cancel" },
+            {
+               text: "Quitar",
+               role: "destructive",
+               handler: async () => {
+                  try {
+                     this.kioscoEstado = await this.kiosco.quitar();
+                     this.toast("Modo kiosco quitado", "success");
+                  } catch (e: any) {
+                     this.toast(e?.message || "No se pudo quitar el modo kiosco", "danger");
+                  }
+               },
+            },
+         ],
+      });
+      await alert.present();
+   }
+
    recargarApp() {
       window.location.reload();
    }
