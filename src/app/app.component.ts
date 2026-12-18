@@ -48,6 +48,8 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
    // reporta a la api para verificar a distancia que la maquina se actualizo
    public currentVersion: string | null = null;
    private quitarListenerFullscreen: (() => void) | null = null;
+   // momento en que se cargo la app: el admin ve si la pantalla se recargo
+   private readonly cargadaEn = new Date().toISOString();
 
    @Input()
    public usuario: any = null;
@@ -165,7 +167,36 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
                this.fueraDeServicioAutomatico = false;
                this.router.navigate([RUTA_CLIENTE], { replaceUrl: true });
             }
+
+            this.reportarPantalla(disponible);
          });
+   }
+
+   // Avisa a la api que la pantalla esta abierta y en que estado (el admin lo
+   // muestra en la pestaña Estado). Si falla no importa: se reporta de nuevo
+   // en el siguiente chequeo.
+   async reportarPantalla(servidorLocal: boolean) {
+      try {
+         const maquinaId = await this.storageService.get("MAQUINA_ID");
+         if (!maquinaId) return;
+         const ruta = this.router.url.split("?")[0];
+         await axios.post(
+            `${environment.apiUrl}/maquinas/${maquinaId}/pantalla`,
+            {
+               version: this.currentVersion,
+               ruta,
+               cargada_en: this.cargadaEn,
+               servidor_local: servidorLocal,
+               machine_host: await this.storageService.get("MACHINE_HOST"),
+               fuera_de_servicio: ruta === RUTA_FUERA_DE_SERVICIO,
+               pantalla_completa: !!document.fullscreenElement,
+               visible: document.visibilityState === "visible",
+            },
+            { timeout: HEALTH_CHECK_TIMEOUT_MS },
+         );
+      } catch (e) {
+         console.error("No se pudo reportar el estado de la pantalla", e);
+      }
    }
 
    async isMaquinaDisponible(): Promise<boolean> {
