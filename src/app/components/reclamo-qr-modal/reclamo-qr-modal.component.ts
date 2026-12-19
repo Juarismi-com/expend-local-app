@@ -1,7 +1,13 @@
 import { Component, Input, OnDestroy, OnInit } from "@angular/core";
 import { ModalController } from "@ionic/angular";
 import { toDataURL } from "qrcode";
-import { PantallaClienteService } from "src/app/services/pantalla-cliente.service";
+import { PantallaClienteService, Red } from "src/app/services/pantalla-cliente.service";
+
+const NOMBRE_RED: Record<Red, string> = {
+   instagram: "Instagram",
+   facebook: "Facebook",
+   tiktok: "TikTok",
+};
 
 // sin tocar la pantalla el QR se cierra solo para dejar libre la maquina
 const CIERRE_AUTOMATICO_MS = 30_000;
@@ -24,6 +30,8 @@ export class ReclamoQrModalComponent implements OnInit, OnDestroy {
    qrDataUrl: string | null = null;
    // telefono de soporte para mostrar (0973 489 861), null si no hay
    telefono: string | null = null;
+   // redes configuradas en el admin, cada una con su QR al perfil
+   redes: { red: Red; nombre: string; usuario: string; qr: string | null }[] = [];
    private cierreTimer?: ReturnType<typeof setTimeout>;
 
    constructor(
@@ -33,6 +41,7 @@ export class ReclamoQrModalComponent implements OnInit, OnDestroy {
 
    ngOnInit() {
       this.reiniciarCierre();
+      this.cargarRedes();
       const texto = `Hola, tengo un reclamo o sugerencia. Venta: ${this.ventaId}`;
       const url = this.pantallaCliente.linkWhatsapp(texto);
       if (!url) return;
@@ -40,6 +49,16 @@ export class ReclamoQrModalComponent implements OnInit, OnDestroy {
       toDataURL(url, { margin: 1, width: 320, errorCorrectionLevel: "M" })
          .then((dataUrl) => (this.qrDataUrl = dataUrl))
          .catch((e) => console.error("No se pudo generar el QR", e));
+   }
+
+   private cargarRedes() {
+      this.redes = this.pantallaCliente.redes().map(({ red, usuario, url }) => {
+         const item = { red, nombre: NOMBRE_RED[red], usuario, qr: null as string | null };
+         toDataURL(url, { margin: 1, width: 200, errorCorrectionLevel: "M" })
+            .then((dataUrl) => (item.qr = dataUrl))
+            .catch((e) => console.error("No se pudo generar el QR de", red, e));
+         return item;
+      });
    }
 
    ngOnDestroy() {

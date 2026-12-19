@@ -63,3 +63,46 @@ h1 {
    height: 60px;
    font-size: 1.2rem;
 }
+
+.redes {
+   display: flex;
+   flex-wrap: wrap;
+   justify-content: center;
+   gap: 16px;
+   margin-top: 4px;
+}
+
+.red {
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 4px;
+   width: 140px;
+}
+
+.qr-red {
+   width: 140px;
+   height: 140px;
+
+   img {
+      width: 100%;
+      height: 100%;
+   }
+}
+
+.red-nombre {
+   display: flex;
+   align-items: center;
+   gap: 4px;
+   font-weight: 600;
+
+   ion-icon {
+      font-size: 1.2rem;
+   }
+}
+
+.red-usuario {
+   font-size: 0.9rem;
+   color: var(--ion-color-medium);
+   word-break: break-all;
+}

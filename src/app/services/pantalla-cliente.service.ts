@@ -10,21 +10,38 @@ const API_TIMEOUT_MS = 8000;
 // ultima config recibida: sin internet la pantalla sigue con lo ultimo que supo
 const STORAGE_KEY = "PANTALLA_CLIENTE";
 
+export type Red = "instagram" | "facebook" | "tiktok";
+export const REDES: Red[] = ["instagram", "facebook", "tiktok"];
+
+const URL_RED: Record<Red, (usuario: string) => string> = {
+   instagram: (u) => `https://www.instagram.com/${u}`,
+   facebook: (u) => `https://www.facebook.com/${u}`,
+   tiktok: (u) => `https://www.tiktok.com/@${u}`,
+};
+
 export interface PantallaCliente {
    mostrar_instructivo: boolean;
    // solo digitos con codigo de pais (ej. 595973489861). null = sin QR de reclamos
    telefono_soporte: string | null;
+   // usuario de cada red (sin @). null = esa red no se muestra
+   instagram: string | null;
+   facebook: string | null;
+   tiktok: string | null;
 }
 
 // hasta recibir la primera respuesta se ve como antes de poder configurarlo
 const POR_DEFECTO: PantallaCliente = {
    mostrar_instructivo: true,
    telefono_soporte: "595973489861",
+   instagram: null,
+   facebook: null,
+   tiktok: null,
 };
 
 /**
  * Lo que ve el cliente en la pantalla, configurado por maquina en el admin:
- * si se muestra el instructivo de compra y a que WhatsApp van los reclamos.
+ * si se muestra el instructivo de compra, a que WhatsApp van los reclamos y que
+ * redes sociales se muestran al terminar la compra.
  */
 @Injectable({
    providedIn: "root",
@@ -44,6 +61,15 @@ export class PantallaClienteService {
       const tel = this.config.telefono_soporte;
       if (!tel) return null;
       return `https://wa.me/${tel}` + (texto ? `?text=${encodeURIComponent(texto)}` : "");
+   }
+
+   /** Redes configuradas, con el link del perfil (para el QR) */
+   redes(): { red: Red; usuario: string; url: string }[] {
+      return REDES.filter((red) => this.config[red]).map((red) => ({
+         red,
+         usuario: this.config[red]!,
+         url: URL_RED[red](this.config[red]!),
+      }));
    }
 
    /** Carga lo guardado y empieza a consultar la api (una sola vez) */
@@ -80,13 +106,13 @@ export class PantallaClienteService {
       const config: PantallaCliente = {
          mostrar_instructivo: data?.mostrar_instructivo !== false,
          telefono_soporte: data?.telefono_soporte || null,
+         instagram: data?.instagram || null,
+         facebook: data?.facebook || null,
+         tiktok: data?.tiktok || null,
       };
       const actual = this.config;
-      if (
-         actual.mostrar_instructivo === config.mostrar_instructivo &&
-         actual.telefono_soporte === config.telefono_soporte
-      )
-         return;
+      const claves = Object.keys(config) as (keyof PantallaCliente)[];
+      if (claves.every((k) => actual[k] === config[k])) return;
       this.config$.next(config);
       await this.storageService.set(STORAGE_KEY, config);
    }

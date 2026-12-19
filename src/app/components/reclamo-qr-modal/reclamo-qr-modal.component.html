@@ -14,6 +14,22 @@
          <p class="telefono">WhatsApp: {{ telefono }}</p>
       </ng-container>
 
+      <ng-container *ngIf="redes.length">
+         <p class="titulo">Síganos en redes</p>
+         <div class="redes">
+            <div class="red" *ngFor="let r of redes">
+               <div class="qr-red">
+                  <img *ngIf="r.qr" [src]="r.qr" [alt]="'QR de ' + r.nombre" />
+               </div>
+               <span class="red-nombre">
+                  <ion-icon [name]="'logo-' + r.red"></ion-icon>
+                  {{ r.nombre }}
+               </span>
+               <span class="red-usuario">&#64;{{ r.usuario }}</span>
+            </div>
+         </div>
+      </ng-container>
+
       <p class="venta">Venta: {{ ventaId }}</p>
 
       <ion-button expand="block" class="cerrar" (click)="cerrar()">
