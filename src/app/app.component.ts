@@ -62,6 +62,9 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
    private quitarListenerFullscreen: (() => void) | null = null;
    // momento en que se cargo la app: el admin ve si la pantalla se recargo
    private readonly cargadaEn = new Date().toISOString();
+   // por que fallo el ultimo reporte de estado (null si salio bien): viaja en la
+   // consulta de version, que llega aunque este reporte falle
+   private errorReportePantalla: string | null = null;
    // pantalla del cliente: sin menu, sin boton atras, con la zona oculta del PIN
    public enRutaCliente = false;
    private toquesConfig: number[] = [];
@@ -287,8 +290,14 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
             },
             { timeout: HEALTH_CHECK_TIMEOUT_MS },
          );
-      } catch (e) {
+         this.errorReportePantalla = null;
+      } catch (e: any) {
          console.error("No se pudo reportar el estado de la pantalla", e);
+         const status = e?.response?.status;
+         this.errorReportePantalla = [status ? `HTTP ${status}` : e?.code, e?.message]
+            .filter(Boolean)
+            .join(" ")
+            .slice(0, 200) || "error desconocido";
       }
    }
 
@@ -362,6 +371,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
             maquina_id: maquinaId || undefined,
             v: this.currentVersion || undefined,
             p: await getPantallaId(this.storageService),
+            pe: this.errorReportePantalla || undefined,
             _: Date.now(),
          },
       });
