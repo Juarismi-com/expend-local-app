@@ -3,6 +3,29 @@
       <h1>¡Gracias por su compra!</h1>
       <p class="demo" *ngIf="demo">PRUEBA · venta simulada</p>
 
+      <!-- el cliente avisa que no cayo el producto: queda registrado en la maquina -->
+      <ng-container *ngIf="puedeAvisar">
+         <ion-button
+            *ngIf="aviso !== 'enviado'"
+            class="no-recibido"
+            fill="outline"
+            color="danger"
+            expand="block"
+            [disabled]="aviso === 'enviando'"
+            (click)="avisarNoRecibido()"
+         >
+            {{ aviso === 'enviando' ? 'Enviando aviso...' : 'No recibí mi producto' }}
+         </ion-button>
+         <p class="aviso-error" *ngIf="aviso === 'error'">
+            No pudimos registrar el aviso. Intente de nuevo{{ telefono ? ' o escríbanos por WhatsApp' : '' }}.
+         </p>
+         <p class="aviso-ok" *ngIf="aviso === 'enviado'">
+            Registramos su aviso.
+            {{ telefono ? 'Escríbanos por WhatsApp con el código de abajo para resolverlo.' :
+            'Consulte al encargado para resolverlo.' }}
+         </p>
+      </ng-container>
+
       <ng-container *ngIf="telefono">
          <p class="titulo">¿Algún reclamo o sugerencia?</p>
          <p class="ayuda">Escanee el código para escribirnos por WhatsApp</p>

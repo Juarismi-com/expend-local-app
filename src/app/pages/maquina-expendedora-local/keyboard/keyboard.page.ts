@@ -187,6 +187,8 @@ export class KeyboardPage implements OnInit, OnDestroy {
 
       // uuid de la venta aprobada, para pedir los datos de factura al final
       let ventaAprobadaUuid: string | null = null;
+      // id de la venta en el servidor local, para el aviso "No recibi mi producto"
+      let ventaAprobadaId: number | null = null;
       // desde aca el servidor pudo haber cobrado: un error ya no significa
       // "no se cobro"
       let cobroIniciado = false;
@@ -246,6 +248,7 @@ export class KeyboardPage implements OnInit, OnDestroy {
             );
          }
          ventaAprobadaUuid = resPos?.data?.uuid || res?.data?.uuid || null;
+         ventaAprobadaId = venta_id;
       } catch (error: any) {
          console.log(error);
          await this.showToast(
@@ -269,7 +272,7 @@ export class KeyboardPage implements OnInit, OnDestroy {
       }
 
       if (ventaAprobadaUuid) {
-         this.mostrarPostVenta(ventaAprobadaUuid, quiereFactura);
+         this.mostrarPostVenta(ventaAprobadaUuid, quiereFactura, ventaAprobadaId);
       }
    }
 
@@ -293,23 +296,27 @@ export class KeyboardPage implements OnInit, OnDestroy {
    // Despues de una venta aprobada: factura (si la pidio) y luego el QR de
    // reclamos. No se espera a que se cierren: la venta ya termino y nada de
    // esto la demora.
-   private async mostrarPostVenta(ventaId: string, quiereFactura: boolean) {
+   private async mostrarPostVenta(
+      ventaId: string,
+      quiereFactura: boolean,
+      ventaLocalId: number | null = null,
+   ) {
       try {
          if (quiereFactura) {
             const factura = await this.abrirFacturaModal(ventaId);
-            factura.onDidDismiss().then(() => this.abrirReclamoQr(ventaId));
+            factura.onDidDismiss().then(() => this.abrirReclamoQr(ventaId, ventaLocalId));
          } else {
-            await this.abrirReclamoQr(ventaId);
+            await this.abrirReclamoQr(ventaId, ventaLocalId);
          }
       } catch (e) {
          console.error("No se pudo mostrar la pantalla post venta", e);
       }
    }
 
-   async abrirReclamoQr(ventaId: string) {
+   async abrirReclamoQr(ventaId: string, ventaLocalId: number | null = null) {
       const modal = await this.modalController.create({
          component: ReclamoQrModalComponent,
-         componentProps: { ventaId, demo: this.demo },
+         componentProps: { ventaId, ventaLocalId, demo: this.demo },
          cssClass: "modal-factura",
       });
       await modal.present();

@@ -1,5 +1,7 @@
 import { Component, Input, OnDestroy, OnInit } from "@angular/core";
 import { ModalController } from "@ionic/angular";
+import axios from "axios";
+import { StorageService } from "src/app/services/storage.service";
 import { toDataURL } from "qrcode";
 import { PantallaClienteService, Red } from "src/app/services/pantalla-cliente.service";
 
@@ -11,6 +13,7 @@ const NOMBRE_RED: Record<Red, string> = {
 
 // sin tocar la pantalla el QR se cierra solo para dejar libre la maquina
 const CIERRE_AUTOMATICO_MS = 30_000;
+const AVISO_TIMEOUT_MS = 8000;
 
 /**
  * QR al terminar una venta para enviar un reclamo o sugerencia por WhatsApp,
@@ -26,6 +29,11 @@ const CIERRE_AUTOMATICO_MS = 30_000;
 export class ReclamoQrModalComponent implements OnInit, OnDestroy {
    @Input() ventaId!: string;
    @Input() demo = false;
+   // id de la venta en el servidor local: habilita "No recibi mi producto"
+   @Input() ventaLocalId: number | null = null;
+
+   // aviso "No recibi mi producto": queda como evento NO_RECIBIDO en la maquina
+   aviso: "inicial" | "enviando" | "enviado" | "error" = "inicial";
 
    qrDataUrl: string | null = null;
    // telefono de soporte para mostrar (0973 489 861), null si no hay
@@ -37,7 +45,31 @@ export class ReclamoQrModalComponent implements OnInit, OnDestroy {
    constructor(
       private modalController: ModalController,
       private pantallaCliente: PantallaClienteService,
+      private storageService: StorageService,
    ) {}
+
+   get puedeAvisar() {
+      return this.demo || this.ventaLocalId != null;
+   }
+
+   async avisarNoRecibido() {
+      if (this.aviso === "enviando" || this.aviso === "enviado") return;
+      this.reiniciarCierre();
+      this.aviso = "enviando";
+      try {
+         if (!this.demo) {
+            const host = await this.storageService.get("MACHINE_HOST");
+            if (!host) throw new Error("MACHINE_HOST no configurado");
+            await axios.post(`${host}/vending/${this.ventaLocalId}/no-recibido`, null, {
+               timeout: AVISO_TIMEOUT_MS,
+            });
+         }
+         this.aviso = "enviado";
+      } catch (e) {
+         console.error("No se pudo registrar el aviso de no recibido", e);
+         this.aviso = "error";
+      }
+   }
 
    ngOnInit() {
       this.reiniciarCierre();
