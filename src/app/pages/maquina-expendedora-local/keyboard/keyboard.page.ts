@@ -302,7 +302,8 @@ export class KeyboardPage implements OnInit, OnDestroy {
       ventaLocalId: number | null = null,
    ) {
       try {
-         if (quiereFactura) {
+         // se pudo deshabilitar mientras el cliente pagaba
+         if (quiereFactura && this.pantallaCliente.config.facturacion_electronica) {
             const factura = await this.abrirFacturaModal(ventaId);
             factura.onDidDismiss().then(() => this.abrirReclamoQr(ventaId, ventaLocalId));
          } else {
@@ -418,13 +419,16 @@ export class KeyboardPage implements OnInit, OnDestroy {
          cssClass: "alerta-grande",
          header: "Confirmar su metodo de pago",
          message: `¿Seleccione su forma de pago, slot seleccionado ${slotNum}?`,
-         inputs: [
-            {
-               type: "checkbox",
-               label: "Deseo factura",
-               value: "factura",
-            },
-         ],
+         // "Deseo factura" solo si la maquina emite factura electronica (admin)
+         inputs: this.pantallaCliente.config.facturacion_electronica
+            ? [
+                 {
+                    type: "checkbox",
+                    label: "Deseo factura",
+                    value: "factura",
+                 },
+              ]
+            : [],
          buttons: [
             {
                text: "Cancelar",

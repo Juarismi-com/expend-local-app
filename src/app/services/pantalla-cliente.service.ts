@@ -21,6 +21,8 @@ const URL_RED: Record<Red, (usuario: string) => string> = {
 
 export interface PantallaCliente {
    mostrar_instructivo: boolean;
+   // ofrece "Deseo factura" al pagar
+   facturacion_electronica: boolean;
    // solo digitos con codigo de pais (ej. 595973489861). null = sin QR de reclamos
    telefono_soporte: string | null;
    // usuario de cada red (sin @). null = esa red no se muestra
@@ -32,6 +34,7 @@ export interface PantallaCliente {
 // hasta recibir la primera respuesta se ve como antes de poder configurarlo
 const POR_DEFECTO: PantallaCliente = {
    mostrar_instructivo: true,
+   facturacion_electronica: true,
    telefono_soporte: "595973489861",
    instagram: null,
    facebook: null,
@@ -105,6 +108,7 @@ export class PantallaClienteService {
       );
       const config: PantallaCliente = {
          mostrar_instructivo: data?.mostrar_instructivo !== false,
+         facturacion_electronica: data?.facturacion_electronica !== false,
          telefono_soporte: data?.telefono_soporte || null,
          instagram: data?.instagram || null,
          facebook: data?.facebook || null,
