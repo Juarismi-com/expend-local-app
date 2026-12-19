@@ -23,7 +23,7 @@ import { MaquinaExpendedoraService } from "./services/maquina-expendedora.servic
 import { SyncMaquinaService } from "./services/sync-maquina.service";
 import { PantallaClienteService } from "./services/pantalla-cliente.service";
 import { describirDispositivo, getPantallaId } from "./services/pantalla-id";
-import { normalizarMaquinaIdGuardado } from "./services/maquina-id";
+import { aplicarMaquinaIdCorrecto, normalizarMaquinaIdGuardado } from "./services/maquina-id";
 import { BloqueoService, esRutaCliente } from "./services/bloqueo.service";
 import { KioscoService } from "./services/kiosco.service";
 import { PinModalComponent } from "./components/pin-modal/pin-modal.component";
@@ -132,11 +132,11 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
          .pipe(
             switchMap(() =>
                from(
-                  // asignamo el slot numero 1, pero puede ser cualquier
-                  this.maquinaService.getMaquinaExpendedoraByUuuid(
-                     maquina_id,
-                     1,
-                  ),
+                  // el id se lee en cada vuelta: la api puede corregirlo (ver consultarVersion)
+                  this.storageService
+                     .get("MAQUINA_ID")
+                     // asignamo el slot numero 1, pero puede ser cualquier
+                     .then((id) => this.maquinaService.getMaquinaExpendedoraByUuuid(id, 1)),
                ).pipe(
                   // si falla una consulta, se ignora y se reintenta en el siguiente ciclo
                   catchError((e) => {
@@ -370,7 +370,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
    // el ultimo reporte de cada pantalla (GET /versiones/pantallas)
    async consultarVersion() {
       const maquinaId = await this.storageService.get("MAQUINA_ID");
-      return axios.get(`${environment.apiUrl}/versiones`, {
+      const res = await axios.get(`${environment.apiUrl}/versiones`, {
          params: {
             maquina_id: maquinaId || undefined,
             v: this.currentVersion || undefined,
@@ -379,6 +379,10 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
             _: Date.now(),
          },
       });
+      // si la api detecta que el id guardado esta mal cargado, manda el correcto;
+      // lo demas lee el MAQUINA_ID en cada vuelta y lo toma solo
+      await aplicarMaquinaIdCorrecto(this.storageService, res.data?.[0]?.maquina_id_correcto);
+      return res;
    }
 
    // reporte suelto con la version ya conocida; si falla no importa, el

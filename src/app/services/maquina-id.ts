@@ -22,3 +22,17 @@ export async function normalizarMaquinaIdGuardado(storage: StorageService) {
       await storage.set(STORAGE_KEY, limpio);
    }
 }
+
+/**
+ * La api devuelve el id correcto en la consulta de version cuando el guardado
+ * esta mal cargado. Lo guarda si es un UUID valido y distinto. Devuelve true si cambio.
+ */
+export async function aplicarMaquinaIdCorrecto(storage: StorageService, valor: unknown) {
+   const correcto = limpiarMaquinaId(valor);
+   if (!correcto) return false;
+   const guardado = await storage.get(STORAGE_KEY);
+   if (guardado === correcto) return false;
+   console.warn("La api indica otro MAQUINA_ID, se corrige", guardado, "->", correcto);
+   await storage.set(STORAGE_KEY, correcto);
+   return true;
+}
