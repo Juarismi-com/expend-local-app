@@ -22,6 +22,7 @@ import { environment } from "../environments/environment";
 import { MaquinaExpendedoraService } from "./services/maquina-expendedora.service";
 import { SyncMaquinaService } from "./services/sync-maquina.service";
 import { PantallaClienteService } from "./services/pantalla-cliente.service";
+import { describirDispositivo, getPantallaId } from "./services/pantalla-id";
 import { BloqueoService, esRutaCliente } from "./services/bloqueo.service";
 import { KioscoService } from "./services/kiosco.service";
 import { PinModalComponent } from "./components/pin-modal/pin-modal.component";
@@ -280,6 +281,9 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
                fuera_de_servicio: ruta === RUTA_FUERA_DE_SERVICIO,
                pantalla_completa: !!document.fullscreenElement,
                visible: document.visibilityState === "visible",
+               // separa esta pantalla de otras abiertas con el mismo MAQUINA_ID
+               pantalla_id: await getPantallaId(this.storageService),
+               dispositivo: describirDispositivo(),
             },
             { timeout: HEALTH_CHECK_TIMEOUT_MS },
          );
@@ -357,6 +361,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
          params: {
             maquina_id: maquinaId || undefined,
             v: this.currentVersion || undefined,
+            p: await getPantallaId(this.storageService),
             _: Date.now(),
          },
       });
