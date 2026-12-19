@@ -38,6 +38,11 @@ const HEALTH_CHECK_MAX_FALLOS = 2;
 const RUTA_CLIENTE = "/keyboard";
 const RUTA_FUERA_DE_SERVICIO = "/fuera-de-servicio";
 const RUTA_CONFIGURACION = "/maquina-local";
+// marca (en localStorage, sobrevive a las recargas) de que "fuera de servicio" se
+// eligio desde el menu: entonces no se vuelve solo al teclado. Antes se guardaba
+// en memoria la marca contraria ("entro solo") y una recarga estando en fuera de
+// servicio la perdia: la pantalla quedaba ahi aunque el servidor local respondiera.
+const FUERA_DE_SERVICIO_MANUAL_KEY = "FUERA_DE_SERVICIO_MANUAL";
 // gesto oculto para entrar a Configuracion: toques seguidos en la esquina
 // superior izquierda dentro de este tiempo
 const TOQUES_CONFIG = 5;
@@ -54,9 +59,6 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
    private versionCheckSub: Subscription | undefined;
    private healthCheckSub: Subscription | undefined;
    private healthCheckFallos = 0;
-   // true solo si fue el health check quien mando a "fuera de servicio";
-   // si se entro desde el menu no se devuelve al teclado automaticamente
-   private fueraDeServicioAutomatico = false;
    // version con la que se cargo esta pestaña; se muestra en pantalla y se
    // reporta a la api para verificar a distancia que la maquina se actualizo
    public currentVersion: string | null = null;
@@ -252,21 +254,28 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
                this.healthCheckFallos >= HEALTH_CHECK_MAX_FALLOS &&
                ruta === RUTA_CLIENTE
             ) {
-               this.fueraDeServicioAutomatico = true;
+               localStorage.removeItem(FUERA_DE_SERVICIO_MANUAL_KEY);
                this.router.navigate([RUTA_FUERA_DE_SERVICIO], {
                   replaceUrl: true,
                });
             } else if (
                disponible &&
                ruta === RUTA_FUERA_DE_SERVICIO &&
-               this.fueraDeServicioAutomatico
+               localStorage.getItem(FUERA_DE_SERVICIO_MANUAL_KEY) !== "1"
             ) {
-               this.fueraDeServicioAutomatico = false;
                this.router.navigate([RUTA_CLIENTE], { replaceUrl: true });
             }
 
             this.reportarPantalla(disponible);
          });
+   }
+
+   // Desde el menu: "Fuera de servicio" elegido a mano queda puesto aunque la
+   // maquina responda; cualquier otra opcion quita esa marca
+   alElegirPagina(url: string) {
+      if (url === RUTA_FUERA_DE_SERVICIO)
+         localStorage.setItem(FUERA_DE_SERVICIO_MANUAL_KEY, "1");
+      else localStorage.removeItem(FUERA_DE_SERVICIO_MANUAL_KEY);
    }
 
    // Avisa a la api que la pantalla esta abierta y en que estado (el admin lo
