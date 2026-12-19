@@ -23,6 +23,7 @@ import { MaquinaExpendedoraService } from "./services/maquina-expendedora.servic
 import { SyncMaquinaService } from "./services/sync-maquina.service";
 import { PantallaClienteService } from "./services/pantalla-cliente.service";
 import { describirDispositivo, getPantallaId } from "./services/pantalla-id";
+import { normalizarMaquinaIdGuardado } from "./services/maquina-id";
 import { BloqueoService, esRutaCliente } from "./services/bloqueo.service";
 import { KioscoService } from "./services/kiosco.service";
 import { PinModalComponent } from "./components/pin-modal/pin-modal.component";
@@ -97,6 +98,9 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
    async ngOnInit() {
       console.log("Ambiente es productivo? ", this.isProd);
       await this.storage.create();
+      // antes de cualquier consulta: un MAQUINA_ID con un espacio o un caracter
+      // invisible de mas hace que la api responda 404 en todas sus rutas
+      await normalizarMaquinaIdGuardado(this.storageService);
 
       this.listenFullscreen();
       this.bloquearNavegacionCliente();

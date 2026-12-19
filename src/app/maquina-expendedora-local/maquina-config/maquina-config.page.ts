@@ -1,4 +1,5 @@
 import { Component, OnDestroy } from "@angular/core";
+import { limpiarMaquinaId } from "src/app/services/maquina-id";
 import { AlertController, ToastController } from "@ionic/angular";
 import { Subscription } from "rxjs";
 import { StorageService } from "src/app/services/storage.service";
@@ -254,6 +255,14 @@ export class MaquinaConfigPage implements OnDestroy {
    }
 
    private async guardarClave(key: string, value: string) {
+      if (key === "MAQUINA_ID" && value) {
+         const limpio = limpiarMaquinaId(value);
+         if (!limpio) {
+            this.toast("El ID de la máquina no es válido: copialo del admin", "danger");
+            return;
+         }
+         value = limpio;
+      }
       await this.storageService.set(key, value);
       await this.cargarDispositivo();
       const requiereRecarga = key === "MAQUINA_ID";
