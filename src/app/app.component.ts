@@ -24,6 +24,12 @@ import { SyncMaquinaService } from "./services/sync-maquina.service";
 import { PantallaClienteService } from "./services/pantalla-cliente.service";
 import { describirDispositivo, getPantallaId } from "./services/pantalla-id";
 import { aplicarMaquinaIdCorrecto, normalizarMaquinaIdGuardado } from "./services/maquina-id";
+import {
+   configurarServidorLocal,
+   instalarDesvioServidorLocal,
+   probarPorApi,
+   usandoApi,
+} from "./services/servidor-local-relay";
 import { BloqueoService, esRutaCliente } from "./services/bloqueo.service";
 import { KioscoService } from "./services/kiosco.service";
 import { PinModalComponent } from "./components/pin-modal/pin-modal.component";
@@ -32,6 +38,8 @@ const VERSION_CHECK_INTERVAL_MS = 60000;
 const IP_REFRESH_INTERVAL_MS = 60000;
 const HEALTH_CHECK_INTERVAL_MS = 15000;
 const HEALTH_CHECK_TIMEOUT_MS = 5000;
+// chequeo por la api cuando no se llega por la red local (entra en el intervalo de 15 s)
+const HEALTH_CHECK_RELAY_TIMEOUT_MS = 8000;
 // fallos seguidos antes de mostrar "fuera de servicio", evita parpadeos por
 // un solo request perdido
 const HEALTH_CHECK_MAX_FALLOS = 2;
@@ -106,6 +114,8 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
       // antes de cualquier consulta: un MAQUINA_ID con un espacio o un caracter
       // invisible de mas hace que la api responda 404 en todas sus rutas
       await normalizarMaquinaIdGuardado(this.storageService);
+      // pedidos al servidor local por la api cuando no se llega por la red local
+      instalarDesvioServidorLocal();
 
       this.listenFullscreen();
       this.bloquearNavegacionCliente();
@@ -296,6 +306,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
                ruta,
                cargada_en: this.cargadaEn,
                servidor_local: servidorLocal,
+               conexion_local: servidorLocal ? (usandoApi() ? "api" : "directa") : null,
                machine_host: await this.storageService.get("MACHINE_HOST"),
                fuera_de_servicio: ruta === RUTA_FUERA_DE_SERVICIO,
                pantalla_completa: !!document.fullscreenElement,
@@ -323,19 +334,24 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
          this.errorServidorLocal = "sin MACHINE_HOST";
          return false;
       }
+      const maquinaId = await this.storageService.get("MAQUINA_ID");
       const inicio = Date.now();
       try {
-         // GET / del servidor local responde "api v1"
+         // GET / del servidor local responde "api v1". Siempre directo (aunque
+         // este activo el camino por la api) para volver a la red local apenas se pueda
          await axios.get(`${maquinaHost}/`, {
             timeout: HEALTH_CHECK_TIMEOUT_MS,
             params: { _: Date.now() },
-         });
+            directo: true,
+         } as any);
          this.errorServidorLocal = null;
+         configurarServidorLocal({ host: maquinaHost, maquinaId, usarApi: false });
          return true;
       } catch (e: any) {
          // si respondio con un status de error el servidor igual esta vivo
          if (e?.response) {
             this.errorServidorLocal = null;
+            configurarServidorLocal({ host: maquinaHost, maquinaId, usarApi: false });
             return true;
          }
          // el tiempo distingue un bloqueo (falla al instante) de una red a la
@@ -344,6 +360,20 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
             .filter(Boolean)
             .join(" ")
             .slice(0, 200);
+      }
+
+      // No llega por la red local: se prueba el camino por la api (el Pi toma los
+      // pedidos de la api). Si responde, las ventas siguen por ahi.
+      if (!maquinaId) return false;
+      try {
+         await probarPorApi(maquinaHost, maquinaId, HEALTH_CHECK_RELAY_TIMEOUT_MS);
+         configurarServidorLocal({ host: maquinaHost, maquinaId, usarApi: true });
+         return true;
+      } catch (e: any) {
+         this.errorServidorLocal = `${this.errorServidorLocal} | por la api: ${
+            e?.response?.status ? `HTTP ${e.response.status}` : e?.code || ""
+         } ${e?.message || ""}`.slice(0, 200);
+         configurarServidorLocal({ host: maquinaHost, maquinaId, usarApi: false });
          return false;
       }
    }
@@ -404,6 +434,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
             p: await getPantallaId(this.storageService),
             pe: this.errorReportePantalla || undefined,
             se: this.errorServidorLocal || undefined,
+            cl: usandoApi() ? "api" : "directa",
             _: Date.now(),
          },
       });
