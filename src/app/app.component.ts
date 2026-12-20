@@ -68,6 +68,9 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
    // por que fallo el ultimo reporte de estado (null si salio bien): viaja en la
    // consulta de version, que llega aunque este reporte falle
    private errorReportePantalla: string | null = null;
+   // por que fallo el ultimo chequeo del servidor local (null si respondio):
+   // tambien viaja en la consulta de version para verlo sin estar en la maquina
+   private errorServidorLocal: string | null = null;
    // pantalla del cliente: sin menu, sin boton atras, con la zona oculta del PIN
    public enRutaCliente = false;
    private toquesConfig: number[] = [];
@@ -316,17 +319,32 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
 
    async isMaquinaDisponible(): Promise<boolean> {
       const maquinaHost = await this.storageService.get("MACHINE_HOST");
-      if (!maquinaHost) return false;
+      if (!maquinaHost) {
+         this.errorServidorLocal = "sin MACHINE_HOST";
+         return false;
+      }
+      const inicio = Date.now();
       try {
          // GET / del servidor local responde "api v1"
          await axios.get(`${maquinaHost}/`, {
             timeout: HEALTH_CHECK_TIMEOUT_MS,
             params: { _: Date.now() },
          });
+         this.errorServidorLocal = null;
          return true;
       } catch (e: any) {
          // si respondio con un status de error el servidor igual esta vivo
-         return !!e?.response;
+         if (e?.response) {
+            this.errorServidorLocal = null;
+            return true;
+         }
+         // el tiempo distingue un bloqueo (falla al instante) de una red a la
+         // que no se llega (agota el timeout)
+         this.errorServidorLocal = [e?.code, e?.message, `${Date.now() - inicio}ms`, maquinaHost]
+            .filter(Boolean)
+            .join(" ")
+            .slice(0, 200);
+         return false;
       }
    }
 
@@ -385,6 +403,7 @@ export class AppComponent implements OnChanges, OnInit, OnDestroy {
             v: this.currentVersion || undefined,
             p: await getPantallaId(this.storageService),
             pe: this.errorReportePantalla || undefined,
+            se: this.errorServidorLocal || undefined,
             _: Date.now(),
          },
       });
