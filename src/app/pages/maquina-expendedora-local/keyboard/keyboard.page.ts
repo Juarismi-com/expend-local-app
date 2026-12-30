@@ -38,6 +38,30 @@ export class KeyboardPage implements OnInit, OnDestroy {
 
    ngOnDestroy() {
       clearTimeout(this.inactividadTimer);
+      clearTimeout(this.sinEntregaTimer);
+   }
+
+   // Ultima venta cobrada en la que el sensor no vio caer el producto: el teclado
+   // ofrece "No recibi mi producto" hasta 3 minutos despues del pago (el QR se
+   // cierra antes). El servidor local valida lo mismo antes de girar de nuevo.
+   private static readonly SIN_ENTREGA_MS = 3 * 60_000;
+   ventaSinEntrega: { uuid: string; id: number } | null = null;
+   private sinEntregaTimer?: ReturnType<typeof setTimeout>;
+
+   private marcarSinEntrega(venta: { uuid: string; id: number } | null) {
+      clearTimeout(this.sinEntregaTimer);
+      this.ventaSinEntrega = venta;
+      if (venta)
+         this.sinEntregaTimer = setTimeout(
+            () => (this.ventaSinEntrega = null),
+            KeyboardPage.SIN_ENTREGA_MS,
+         );
+   }
+
+   async abrirNoRecibido() {
+      const venta = this.ventaSinEntrega;
+      if (!venta || this.isProcesandoPago || this.alertaPagoAbierta) return;
+      await this.abrirReclamoQr(venta.uuid, venta.id);
    }
 
    activeField: string | null = null;
@@ -234,10 +258,10 @@ export class KeyboardPage implements OnInit, OnDestroy {
          console.log(resPos);
          // el servidor informa si el sensor vio caer el producto; si no, el
          // cliente pago y puede no haberlo recibido: se le indica reclamar
-         // con el QR que se muestra a continuacion (lleva el id de la venta)
+         // con el boton o el QR que se muestran a continuacion
          if (resPos.data?.despacho?.entregado === false) {
             await this.showToast(
-               "Pago recibido, pero no pudimos confirmar la entrega. Si no recibió su producto, escanee el QR de reclamos",
+               "Pago recibido, pero no pudimos confirmar la entrega. Si no recibió su producto, toque \"No recibí mi producto\"",
                "warning",
                8000,
             );
@@ -249,6 +273,12 @@ export class KeyboardPage implements OnInit, OnDestroy {
          }
          ventaAprobadaUuid = resPos?.data?.uuid || res?.data?.uuid || null;
          ventaAprobadaId = venta_id;
+         // una venta nueva cobrada reemplaza a la anterior: solo vale la ultima
+         this.marcarSinEntrega(
+            resPos.data?.despacho?.entregado === false && ventaAprobadaUuid
+               ? { uuid: ventaAprobadaUuid, id: venta_id }
+               : null,
+         );
       } catch (error: any) {
          console.log(error);
          await this.showToast(
@@ -317,8 +347,17 @@ export class KeyboardPage implements OnInit, OnDestroy {
    async abrirReclamoQr(ventaId: string, ventaLocalId: number | null = null) {
       const modal = await this.modalController.create({
          component: ReclamoQrModalComponent,
-         componentProps: { ventaId, ventaLocalId, demo: this.demo },
+         componentProps: {
+            ventaId,
+            ventaLocalId,
+            demo: this.demo,
+            sinEntrega: ventaLocalId != null && this.ventaSinEntrega?.id === ventaLocalId,
+         },
          cssClass: "modal-factura",
+      });
+      // ya aviso (y se intento entregar de nuevo): no se ofrece otra vez
+      modal.onDidDismiss().then(({ data }) => {
+         if (data?.avisado && this.ventaSinEntrega?.id === ventaLocalId) this.marcarSinEntrega(null);
       });
       await modal.present();
       return modal;

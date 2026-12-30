@@ -13,7 +13,8 @@ const NOMBRE_RED: Record<Red, string> = {
 
 // sin tocar la pantalla el QR se cierra solo para dejar libre la maquina
 const CIERRE_AUTOMATICO_MS = 30_000;
-const AVISO_TIMEOUT_MS = 8000;
+// el servidor puede girar la espiral otra vez antes de responder (y mas lento por la api)
+const AVISO_TIMEOUT_MS = 30_000;
 
 /**
  * QR al terminar una venta para enviar un reclamo o sugerencia por WhatsApp,
@@ -34,6 +35,10 @@ export class ReclamoQrModalComponent implements OnInit, OnDestroy {
 
    // aviso "No recibi mi producto": queda como evento NO_RECIBIDO en la maquina
    aviso: "inicial" | "enviando" | "enviado" | "error" = "inicial";
+   // el sensor no vio caer el producto: el servidor puede girar la espiral otra vez
+   @Input() sinEntrega = false;
+   // el servidor giro de nuevo y el sensor vio caer el producto
+   entregado = false;
 
    qrDataUrl: string | null = null;
    // telefono de soporte para mostrar (0973 489 861), null si no hay
@@ -54,20 +59,26 @@ export class ReclamoQrModalComponent implements OnInit, OnDestroy {
 
    async avisarNoRecibido() {
       if (this.aviso === "enviando" || this.aviso === "enviado") return;
-      this.reiniciarCierre();
+      // no se cierra solo mientras la maquina intenta entregar
+      clearTimeout(this.cierreTimer);
       this.aviso = "enviando";
       try {
          if (!this.demo) {
             const host = await this.storageService.get("MACHINE_HOST");
             if (!host) throw new Error("MACHINE_HOST no configurado");
-            await axios.post(`${host}/vending/${this.ventaLocalId}/no-recibido`, null, {
-               timeout: AVISO_TIMEOUT_MS,
-            });
+            const { data } = await axios.post(
+               `${host}/vending/${this.ventaLocalId}/no-recibido`,
+               null,
+               { timeout: AVISO_TIMEOUT_MS },
+            );
+            this.entregado = data?.reintento?.entregado === true;
          }
          this.aviso = "enviado";
       } catch (e) {
          console.error("No se pudo registrar el aviso de no recibido", e);
          this.aviso = "error";
+      } finally {
+         this.reiniciarCierre();
       }
    }
 
@@ -100,14 +111,15 @@ export class ReclamoQrModalComponent implements OnInit, OnDestroy {
    // cada toque reinicia los 30 s
    reiniciarCierre() {
       clearTimeout(this.cierreTimer);
+      if (this.aviso === "enviando") return;
       this.cierreTimer = setTimeout(
-         () => this.modalController.dismiss(null, "timeout"),
+         () => this.modalController.dismiss({ avisado: this.aviso === "enviado" }, "timeout"),
          CIERRE_AUTOMATICO_MS,
       );
    }
 
    cerrar() {
-      this.modalController.dismiss(null, "cerrar");
+      this.modalController.dismiss({ avisado: this.aviso === "enviado" }, "cerrar");
    }
 }
 

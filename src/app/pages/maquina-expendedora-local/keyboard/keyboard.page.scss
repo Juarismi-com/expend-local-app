@@ -181,3 +181,15 @@ button.special.volver-btn {
    background: #e0e0e0;
    color: #333;
 }
+
+// ultima venta sin entrega confirmada (ver ventaSinEntrega)
+.no-recibido-btn {
+   display: block;
+   width: calc(100% - 40px);
+   height: 56px;
+   margin: 12px 20px 0;
+   font-size: 18px;
+   font-weight: 600;
+   background: var(--ion-color-danger);
+   color: #fff;
+}

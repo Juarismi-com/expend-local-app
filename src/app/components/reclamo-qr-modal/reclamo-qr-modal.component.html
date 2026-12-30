@@ -14,12 +14,16 @@
             [disabled]="aviso === 'enviando'"
             (click)="avisarNoRecibido()"
          >
-            {{ aviso === 'enviando' ? 'Enviando aviso...' : 'No recibí mi producto' }}
+            {{ aviso !== 'enviando' ? 'No recibí mi producto' : sinEntrega ? 'Intentando entregar su producto...' :
+            'Enviando aviso...' }}
          </ion-button>
          <p class="aviso-error" *ngIf="aviso === 'error'">
             No pudimos registrar el aviso. Intente de nuevo{{ telefono ? ' o escríbanos por WhatsApp' : '' }}.
          </p>
-         <p class="aviso-ok" *ngIf="aviso === 'enviado'">
+         <p class="aviso-ok" *ngIf="aviso === 'enviado' && entregado">
+            ¡Listo! Retire su producto.
+         </p>
+         <p class="aviso-ok" *ngIf="aviso === 'enviado' && !entregado">
             Registramos su aviso.
             {{ telefono ? 'Escríbanos por WhatsApp con el código de abajo para resolverlo.' :
             'Consulte al encargado para resolverlo.' }}
@@ -55,7 +59,7 @@
 
       <p class="venta">Venta: {{ ventaId }}</p>
 
-      <ion-button expand="block" class="cerrar" (click)="cerrar()">
+      <ion-button expand="block" class="cerrar" [disabled]="aviso === 'enviando'" (click)="cerrar()">
          Cerrar
       </ion-button>
    </div>

@@ -30,6 +30,15 @@
       Confirmar
    </div>
 
+   <!-- ultima venta cobrada sin entrega confirmada, hasta 3 minutos despues del pago -->
+   <button
+      *ngIf="ventaSinEntrega && !isProcesandoPago && !voucherSlot"
+      class="no-recibido-btn"
+      (click)="abrirNoRecibido()"
+   >
+      No recibí mi producto
+   </button>
+
    <div class="display" [class.display-voucher]="voucherSlot">
       {{ displayValue || (voucherSlot ? 'Código del voucher' : 'Ingrese número') }}
    </div>
